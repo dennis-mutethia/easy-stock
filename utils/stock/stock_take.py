@@ -210,7 +210,9 @@ class StockTake():
              
     def __call__(self):
         nairobi = pytz.timezone("Africa/Nairobi")
-        current_date = datetime.now(nairobi).strftime('%Y-%m-%d')
+        now = datetime.now(nairobi)
+        current_date = now.strftime('%Y-%m-%d')
+        
         stock_date   = current_date
         search       = ''
         category_id  = 0
@@ -236,7 +238,8 @@ class StockTake():
                 return 'success'
 
         elif request.method == 'GET':
-            print('test print')
+            current_time = now.strftime('%H:%M:%S')
+            print(current_time)
             try:
                 search      = request.args.get('search', '')
                 category_id = int(request.args.get('category_id', 0))
