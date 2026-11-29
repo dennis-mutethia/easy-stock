@@ -238,7 +238,7 @@ class StockTake():
                 return 'success'
 
         elif request.method == 'GET':
-            current_time = now.strftime('%H:%M:%S')
+            #Load Stock instantly if not ealier loaded 
             if now.hour < 3:
                 DailyStockLoader()()
             
