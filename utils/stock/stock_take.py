@@ -3,6 +3,7 @@ from flask import render_template, request
 from flask_login import current_user
 import pytz
 
+from daily_stock_loader import DailyStockLoader
 from utils.entities import Stock
 from utils.helper import Helper
 from utils.inventory.products_categories import ProductsCategories
@@ -235,6 +236,7 @@ class StockTake():
                 return 'success'
 
         elif request.method == 'GET':
+            print('test print')
             try:
                 search      = request.args.get('search', '')
                 category_id = int(request.args.get('category_id', 0))
