@@ -239,7 +239,9 @@ class StockTake():
 
         elif request.method == 'GET':
             current_time = now.strftime('%H:%M:%S')
-            print(current_time)
+            if now.hour < 3:
+                DailyStockLoader()()
+            
             try:
                 search      = request.args.get('search', '')
                 category_id = int(request.args.get('category_id', 0))
