@@ -239,7 +239,7 @@ class StockTake():
 
         elif request.method == 'GET':
             #Load Stock instantly if not ealier loaded 
-            if now.hour < 3:
+            if now.hour < 24:
                 DailyStockLoader()()
             
             try:
