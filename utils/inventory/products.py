@@ -29,7 +29,7 @@ class Products():
                 query += " AND category_id = %s"
                 params.append(category_id)
             
-            query = query + " ORDER BY category_id, name"
+            query = query + " ORDER BY name, category_id"
             cursor.execute(query, tuple(params))
             data = cursor.fetchall()
             products = []
