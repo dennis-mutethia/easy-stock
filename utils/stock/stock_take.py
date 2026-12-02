@@ -92,7 +92,7 @@ class StockTake():
             except (TypeError, ValueError):
                 pass
 
-        query += " ORDER BY today.name"
+        query += " ORDER BY today.name, product_categories.name"
 
         with self.db.conn.cursor() as cursor:
             cursor.execute(query, tuple(params))
