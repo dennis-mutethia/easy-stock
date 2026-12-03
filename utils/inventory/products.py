@@ -122,14 +122,14 @@ class Products():
         category_id = 0     
         current_date = datetime.now(pytz.timezone("Africa/Nairobi")).strftime('%Y-%m-%d')
            
-        if request.method == 'GET':   
-            try:    
-                search = request.args.get('search', '')
-                category_id = int(request.args.get('category_id', 0))
-            except ValueError as e:
-                print(f"Error converting category_id: {e}")
-            except Exception as e:
-                print(f"An error occurred: {e}")
+        # if request.method == 'GET':   
+        try:    
+            search = request.args.get('search', '')
+            category_id = int(request.args.get('category_id', 0))
+        except ValueError as e:
+            print(f"Error converting category_id: {e}")
+        except Exception as e:
+            print(f"An error occurred: {e}")
         
         if request.method == 'POST':       
             if request.form['action'] == 'add':
