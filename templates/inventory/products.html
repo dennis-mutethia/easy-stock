@@ -90,7 +90,7 @@
 <div class="modal fade" id="newModal" tabindex="-1" role="dialog" aria-labelledby="newModalLabel" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
-            <form method="POST" class="form-horizontal">
+            <form method="POST" action="{{ request.full_path }}" class="form-horizontal">
                 <input type="hidden" id="edit_id" name="id" />
                 <input type="hidden" id="edit_product_id" name="product_id" />
                 <div class="modal-header text-center">
@@ -151,7 +151,7 @@
     aria-hidden="true">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
-            <form method="POST">
+            <form method="POST" action="{{ request.full_path }}">
                 <input type="hidden" id="delete_item_id" name="id" />
                 <div class="modal-header">
                     <h5 class="modal-title text-center" id="deleteModalLabel">Are you Sure You want to Delete <code class="text-xs" style="color: black;" id="delete_item_name"></code> from the System?</h5>
