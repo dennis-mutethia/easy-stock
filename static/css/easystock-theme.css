@@ -834,3 +834,14 @@ body.es-app table td { border-right: 1px solid var(--line); }
 
 /* v2.0.7 - first column minimum width 88px -> 72px */
 body.es-app table td:first-child { min-width: 72px; }
+
+/* v2.0.8 - the pencil beside the customer name in Customer Debts: small icon only */
+body.es-app a.es-pencil { line-height: 1; padding: 3px 4px; margin-left: .3rem; }
+body.es-app a.es-pencil > i.mdi {
+  width: auto; height: auto; padding: 0; border-radius: 0;
+  background: none !important;
+  display: inline-block;
+  font-size: 0;
+  color: var(--brand);
+}
+body.es-app a.es-pencil > i.mdi::before { font-size: 15px; }
