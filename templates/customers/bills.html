@@ -41,10 +41,9 @@
         <thead>
             <tr>
                 <th class="text-center" rowspan="2" style="font-size: x-small;">DATE</th>
-                <th rowspan="2" style="font-size: x-small;">CUSTOMER<br />
+                <th rowspan="2" colspan="2" style="font-size: x-small;">CUSTOMER<br />
 <sup>[Sold By]</sup>
 </th>
-<th rowspan="2"></th>
 <th class="text-center" rowspan="2" style="font-size: x-small;">BILL</th>
                 <th class="text-center" rowspan="2" style="font-size: x-small;">PAID ON</th>
                 <th class="text-center" colspan="2" style="font-size: x-small;">PAID</th>
@@ -60,14 +59,14 @@
             <tr>
                 <td class="text-center">{{ bill.created_at }}
 </td>
-                <td>
+                <td colspan="2">
                     {{ bill.customer.name }}
                     <br />
                     <sup>
                         [{{ bill.user.name }}]
                     </sup>
-                </td>
-                <td>
+                &nbsp;
+                
 {% if bill.paid==0 %}
 <a href="#" data-toggle="modal" data-target="#newBillModal"                  onclick="assignCustomerBill({{ bill.id }}, {{ bill.total }}, '{{ bill.customer.name }}', '{{ bill.created_at }}')">
 <i class="mdi mdi-border-color" title="Edit Item"></i>
