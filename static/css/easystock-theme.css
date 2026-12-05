@@ -836,12 +836,10 @@ body.es-app table td { border-right: 1px solid var(--line); }
 body.es-app table td:first-child { min-width: 72px; }
 
 /* v2.0.8 - the pencil beside the customer name in Customer Debts: small icon only */
-body.es-app a.es-pencil { line-height: 1; padding: 3px 4px; margin-left: .3rem; }
-body.es-app a.es-pencil > i.mdi {
-  width: auto; height: auto; padding: 0; border-radius: 0;
-  background: none !important;
-  display: inline-block;
-  font-size: 0;
-  color: var(--brand);
+body.es-app td a.es-pencil:not(.btn) { line-height: 1; padding: 0 4px; margin-left: .25rem; display: inline; }
+body.es-app td a.es-pencil:not(.btn) > i.mdi {
+  display: inline !important; width: auto !important; height: auto !important;
+  padding: 0 !important; border-radius: 0 !important; background: none !important;
+  font-size: 0 !important; color: var(--brand) !important;
 }
-body.es-app a.es-pencil > i.mdi::before { font-size: 15px; }
+body.es-app td a.es-pencil:not(.btn) > i.mdi::before { font-size: 14px !important; }
