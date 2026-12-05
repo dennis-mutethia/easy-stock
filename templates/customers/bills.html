@@ -44,7 +44,7 @@
                 <th rowspan="2" style="font-size: x-small;">CUSTOMER<br />
 <sup>[Sold By]</sup>
 </th>
-<th></th>
+<th rowspan="2"></th>
 <th class="text-center" rowspan="2" style="font-size: x-small;">BILL</th>
                 <th class="text-center" rowspan="2" style="font-size: x-small;">PAID ON</th>
                 <th class="text-center" colspan="2" style="font-size: x-small;">PAID</th>
@@ -63,22 +63,20 @@
                 <td>
                     {{ bill.customer.name }}
                     <br />
-<sup>
-[{{ bill.user.name }}]
-<a href="#" data-toggle="modal" data-target="#newBillModal"
-                        onclick="assignCustomerBill({{ bill.id }}, {{ bill.total }}, '{{ bill.customer.name }}', '{{ bill.created_at }}')">
-<i class="mdi" title="Edit Item"></i>
-</a>
-</sup>
+                    <sup>
+                        [{{ bill.user.name }}]
+                    </sup>
                 </td>
-<td>
-<a href="#" data-toggle="modal" data-target="#newBillModal"
-                        onclick="assignCustomerBill({{ bill.id }}, {{ bill.total }}, '{{ bill.customer.name }}', '{{ bill.created_at }}')">
+                <td>
+{% if bill.paid==0 %}
+<a href="#" data-toggle="modal" data-target="#newBillModal"                  onclick="assignCustomerBill({{ bill.id }}, {{ bill.total }}, '{{ bill.customer.name }}', '{{ bill.created_at }}')">
 <i class="mdi mdi-border-color" title="Edit Item"></i>
 </a>
-</td>
-<td class="text-right">{{ helper.format_number_with_commas(helper.format_number(bill.total)) }}
-</td>
+{% endif %}
+                </td>
+                <td class="text-right">
+{{ helper.format_number_with_commas(helper.format_number(bill.total)) }}
+                </td>
                 <td>
 {% if bill.total > bill.paid %}
                     <a href="#" onclick="updateBillAmount({{ bill.id }},{{ helper.format_number(bill.total-bill.paid) }});" data-toggle="modal" data-target="#newModal">
