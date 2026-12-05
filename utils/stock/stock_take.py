@@ -130,7 +130,7 @@ class StockTake():
                 cursor.execute(
                     """
                     UPDATE stock AS t
-                    SET opening = %s,
+                    SET opening = %s::float8 + %s::float8,
                         updated_at = CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi',
                         updated_by = %s
                     FROM stock AS s
@@ -140,7 +140,7 @@ class StockTake():
                         AND t.stock_date = s.stock_date + 1
                         AND t.opening = s.opening + s.additions
                 """,
-                (opening+additions, current_user.id, id)
+                (opening,additions, current_user.id, id)
             )
 
                 cursor.execute(
