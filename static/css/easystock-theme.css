@@ -835,7 +835,7 @@ body.es-app table td { border-right: 1px solid var(--line); }
 /* v2.0.7 - first column minimum width 88px -> 72px */
 body.es-app table td:first-child { min-width: 72px; }
 
-/* v2.0.8 - the pencil beside the customer name in Customer Debts: small icon only */
+/* v2.0.9 - the pencil beside the customer name in Customer Debts: small icon only */
 body.es-app td a.es-pencil:not(.btn) { line-height: 1; padding: 0 4px; margin-left: .25rem; display: inline; }
 body.es-app td a.es-pencil:not(.btn) > i.mdi {
   display: inline !important; width: auto !important; height: auto !important;
