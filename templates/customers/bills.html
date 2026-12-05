@@ -31,7 +31,7 @@
         </div>
         <div class="col-3">
             <a href="#" class="btn btn-xs btn-warning btn-flat text-center" style="width: 100%" data-toggle="modal"
-                data-target="#newBillModal">New Bill</a>
+                data-target="#newBillModal" onclick="newBill()">New Bill</a>
         </div>
     </form>
 </div>
@@ -69,7 +69,7 @@
                 <td class="text-center" style="color: blue;">
               
 {% if bill.paid==0 %}
-<a href="#" data-toggle="modal" style="color: black;" data-target="#newBillModal" class="es-pencil" onclick="assignCustomerBill({{ bill.id }}, {{ bill.total }}, '{{ bill.customer.name }}', '{{ bill.created_at }}')">
+<a href="#" data-toggle="modal" style="color: black;" data-target="#newBillModal" class="es-pencil" onclick="assignCustomerBill({{ bill.id }}, {{ bill.total }}, {{ bill.customer.id }}, '{{ bill.created_at }}')">
 {{ helper.format_number_with_commas(helper.format_number(bill.total)) }}
 <br />
 <i class="mdi mdi-border-color" title="Edit Item" style="color: blue;"></i>
@@ -285,6 +285,13 @@
         $('#assign_customer_id').val(customer);
         $('#assign_bill_date').val(date);       
     }
+
+function newBill() {
+    $('#assign_customer_bill_id').val(0);
+    $('#assign_bill_amount').val('');
+    $('#assign_bill_date').val('{{ current_date }}');
+    $('#assign_customer_id').prop('selectedIndex', 0);
+}
 
     function addNewCustomer(){
         $("#customer_header").html('Add New');
