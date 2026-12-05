@@ -35,45 +35,65 @@ class StatementOfAccount():
                     AND DATE(tomorrow.stock_date) = DATE(today.stock_date) + 1
             ),
             totals AS(
-                SELECT date, SUM(sold*selling_price) AS total_sales, 0 AS total_purchases, 0 AS expenses
-                FROM sales  
-                GROUP BY date
-            ),
-            purchases AS(                
-                SELECT stock_date AS date, 0 AS total_sales, SUM(additions*purchase_price) AS total_purchases, 0 AS expenses
-                FROM all_stock  
-                GROUP BY date
-            ),
-            expenses AS(
-                SELECT date,0 AS total_sales, 0 AS total_purchases, SUM(amount) AS expenses
-                FROM expenses
-                WHERE shop_id = %s AND date BETWEEN DATE(%s) AND DATE(%s)
-                GROUP BY date
-            ),
-            final AS(
-                SELECT * FROM totals
-                UNION SELECT * FROM purchases
-                UNION SELECT * FROM expenses
-            )
-            SELECT date, MAX(total_sales) AS total_sales, MAX(total_purchases) AS total_purchases, MAX(expenses) AS expenses
-            FROM final
-            WHERE date BETWEEN DATE(%s) AND DATE(%s)
-            GROUP BY date
-            ORDER BY date ASC
-            """
-            params = [
-                current_user.shop.id, from_date, to_date,
-                current_user.shop.id, from_date, to_date, from_date, to_date
-            ]
-            
-            cursor.execute(query, tuple(params))
-            data = cursor.fetchall()
-            statements = []
-            for datum in data: 
-                print(datum[0], datum[1], datum[2], datum[3])                  
-                statements.append(Statement(datum[0], datum[1], datum[2], datum[3]))
-
-            return statements 
+    SELECT date, SUM(sold*selling_price) AS total_sales, 0 AS total_purchases, 0 AS expenses,
+           0 AS paid_debts, 0 AS new_debts
+    FROM sales GROUP BY date
+),
+purchases AS(
+    SELECT stock_date AS date, 0 AS total_sales, SUM(additions*purchase_price) AS total_purchases, 0 AS expenses,
+           0 AS paid_debts, 0 AS new_debts
+    FROM all_stock GROUP BY date
+),
+expenses AS(
+    SELECT date, 0 AS total_sales, 0 AS total_purchases, SUM(amount) AS expenses,
+           0 AS paid_debts, 0 AS new_debts
+    FROM expenses
+    WHERE shop_id = %s AND date BETWEEN DATE(%s) AND DATE(%s)
+    GROUP BY date
+),
+paid_debts AS(
+    SELECT DATE(created_at) AS date, 0 AS total_sales, 0 AS total_purchases, 0 AS expenses,
+           SUM(amount) AS paid_debts, 0 AS new_debts
+    FROM payments
+    WHERE shop_id = %s AND DATE(created_at) BETWEEN DATE(%s) AND DATE(%s)
+    GROUP BY DATE(created_at)
+),
+new_debts AS(
+    SELECT DATE(created_at) AS date, 0 AS total_sales, 0 AS total_purchases, 0 AS expenses,
+           0 AS paid_debts, SUM(total) AS new_debts
+    FROM bills
+    WHERE shop_id = %s AND DATE(created_at) BETWEEN DATE(%s) AND DATE(%s)
+    GROUP BY DATE(created_at)
+),
+final AS(
+    SELECT * FROM totals
+    UNION ALL SELECT * FROM purchases
+    UNION ALL SELECT * FROM expenses
+    UNION ALL SELECT * FROM paid_debts
+    UNION ALL SELECT * FROM new_debts
+)
+SELECT date,
+       MAX(total_sales) AS total_sales,
+       MAX(total_purchases) AS total_purchases,
+       MAX(expenses) AS expenses,
+       MAX(paid_debts) AS paid_debts,
+       MAX(new_debts) AS new_debts
+FROM final
+WHERE date BETWEEN DATE(%s) AND DATE(%s)
+GROUP BY date
+ORDER BY date ASC
+        """
+        shop_id = current_user.shop.id
+        params = (
+            shop_id, from_date, to_date,   # all_stock
+            shop_id, from_date, to_date,   # expenses
+            shop_id, from_date, to_date,   # payments
+            shop_id, from_date, to_date,   # bills
+            from_date, to_date,            # final filter
+        )
+        cursor.execute(query, params)
+        statements = [Statement(*row) for row in cursor.fetchall()]
+        return statements
          
     def _resolve_dates(self):
         """Same defaults as the page: this month so far, up to yesterday."""
