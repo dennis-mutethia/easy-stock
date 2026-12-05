@@ -59,17 +59,17 @@
             <tr>
                 <td class="text-center">{{ bill.created_at }}
 </td>
-                <td colspan="2">
+                <td>
                     {{ bill.customer.name }}
                     <br />
                     <sup>
                         [{{ bill.user.name }}]
                     </sup>
-                &nbsp;
-                
+                </td>
+                <td>            
 {% if bill.paid==0 %}
 <a href="#" data-toggle="modal" data-target="#newBillModal"                  onclick="assignCustomerBill({{ bill.id }}, {{ bill.total }}, '{{ bill.customer.name }}', '{{ bill.created_at }}')">
-<i class="mdi mdi-border-color" title="Edit Item"></i>
+<i class="mdi mdi-border-color" style="font-size: x-small;" title="Edit Item"></i>
 </a>
 {% endif %}
                 </td>
