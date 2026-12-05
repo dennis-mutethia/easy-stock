@@ -197,7 +197,7 @@
                     <div class="form-group row">
                         <label class="col-5 text-end control-label col-form-label">Bill Date:</label>
                         <div class="col-7">
-                            <input required="required" type="date" name="bill_date" id="bill_date" class="form-control input-sm"
+                            <input required="required" type="date" name="bill_date" id="assign_bill_date" class="form-control input-sm"
                                 value="{{ current_date }}" max="{{ current_date }}">
                         </div>
                     </div>
@@ -281,7 +281,9 @@
 
     function assignCustomerBill(id, amount, customer, date) {
         $('#assign_customer_bill_id').val(id);
-        $('#assign_bill_amount').val(amount);        
+        $('#assign_bill_amount').val(amount); 
+        $('#assign_customer_id').val(customer);
+        $('#assign_bill_date').val(date);       
     }
 
     function addNewCustomer(){
