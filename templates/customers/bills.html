@@ -69,10 +69,10 @@
                 <td class="text-center" style="color: blue;">
               
 {% if bill.paid==0 %}
-<a href="#" data-toggle="modal" style="color: blue;" data-target="#newBillModal" class="es-pencil" onclick="assignCustomerBill({{ bill.id }}, {{ bill.total }}, '{{ bill.customer.name }}', '{{ bill.created_at }}')">
+<a href="#" data-toggle="modal" style="color: black;" data-target="#newBillModal" class="es-pencil" onclick="assignCustomerBill({{ bill.id }}, {{ bill.total }}, '{{ bill.customer.name }}', '{{ bill.created_at }}')">
 {{ helper.format_number_with_commas(helper.format_number(bill.total)) }}
 <br />
-<i class="mdi mdi-border-color" title="Edit Item"></i>
+<i class="mdi mdi-border-color" title="Edit Item" style="color: blue;"></i>
 </a>
 
 {% else %}
