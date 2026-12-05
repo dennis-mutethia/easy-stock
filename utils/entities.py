@@ -174,11 +174,11 @@ class Profit():
         self.net_profit = sales - cost - expenses
          
 class Statement():
-    def __init__(self, date, sales, purchases, expenses, paid_debts, new_debts):
+    def __init__(self, date, sales, purchases, expenses, paid_debts=0, new_debts=0):
         self.date = date
-        self.sales = sales  
-        self.purchases = purchases    
-        self.expenses = expenses   
+        self.sales = sales or 0  
+        self.purchases = purchases or 0    
+        self.expenses = expenses or 0   
         self.paid_debts = paid_debts or 0
         self.new_debts = new_debts or 0
 
