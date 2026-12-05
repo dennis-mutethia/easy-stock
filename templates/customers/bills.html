@@ -66,14 +66,12 @@
                         [{{ bill.user.name }}]
                     </sup>
                 </td>
-                <td class="text-right">
-
-                    
-                    
+                <td class="text-center" style="color: blue;">
+              
 {% if bill.paid==0 %}
 <a href="#" data-toggle="modal" data-target="#newBillModal" class="es-pencil" onclick="assignCustomerBill({{ bill.id }}, {{ bill.total }}, '{{ bill.customer.name }}', '{{ bill.created_at }}')">
 {{ helper.format_number_with_commas(helper.format_number(bill.total)) }}
-
+<br />
 <i class="mdi mdi-border-color" title="Edit Item"></i>
 </a>
 
