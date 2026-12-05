@@ -77,16 +77,25 @@ def build_statement_pdf(shop_name, from_date, to_date, statements):
     total_in = total_out = 0.0
     date_rows = []  # first row of each date, for a light rule between dates
     for st in statements:
-        sales, purchases, expenses = _num(st.sales), _num(st.purchases), _num(st.expenses)
-        total_in += sales
-        total_out += purchases + expenses
+        sales = _num(st.sales)
+        paid_debts = _num(getattr(st, 'paid_debts', 0))
+        new_debts = _num(getattr(st, 'new_debts', 0))
+        purchases = _num(st.purchases)
+        expenses = _num(st.expenses)
+
+        total_in += sales + paid_debts
+        total_out += new_debts + purchases + expenses
         lines = []
-        
+
         lines.append(('Sales', _money(sales), ''))
+        if paid_debts > 0:
+            lines.append(('Paid Debts', _money(paid_debts), ''))
+        if new_debts > 0:
+            lines.append(('New Debts', '', '-' + _money(new_debts)))
         if purchases > 0:
-            lines.append(('Purchases', '', '-'+_money(purchases)))
+            lines.append(('Purchases', '', '-' + _money(purchases)))
         if expenses > 0:
-            lines.append(('Expenses', '', '-'+_money(expenses)))
+            lines.append(('Expenses', '', '-' + _money(expenses)))
         for n, (label, money_in, money_out) in enumerate(lines):
             if n == 0:
                 date_rows.append(len(rows))
@@ -96,10 +105,10 @@ def build_statement_pdf(shop_name, from_date, to_date, statements):
         rows.append(['', 'No transactions in this period', '', ''])
 
     body_end = len(rows) - 1
-    rows.append(['Totals', '', _money(total_in), '-'+_money(total_out)])
+    rows.append(['Totals', '', _money(total_in), '-' + _money(total_out)])
     balance = total_in - total_out
     rows.append(['Balance', '',
-                 ('+' + _money(balance)) if balance > 0 else '',
+                 ('+' + _money(balance)) if balance > 0 else ('0' if balance == 0 else ''),
                  ('-' + _money(-balance)) if balance < 0 else ''])
 
     widths = [32 * mm, doc.width - 32 * mm - 36 * mm - 36 * mm, 36 * mm, 36 * mm]
