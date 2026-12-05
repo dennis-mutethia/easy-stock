@@ -60,13 +60,13 @@
                 <td class="text-center">{{ bill.created_at }}
 </td>
                 <td>
-                    {% if bill.customer %}
                     {{ bill.customer.name }}
-                    {% else %}
-                    <a href="#" data-toggle="modal" data-target="#newBillModal"
-                        onclick="assignCustomerBill({{ bill.id }}, {{ bill.total }})">Assign Customer</a>
-                    {% endif %}<br />
-<sup>[{{ bill.user.name }}]</sup>
+                    <br />
+<sup>
+[{{ bill.user.name }}]
+<a href="#" data-toggle="modal" data-target="#newBillModal"
+                        onclick="assignCustomerBill({{ bill.id }}, {{ bill.total }}, '{{ bill.customer.name }}', '{{ bill.created_at }}')">Assign Customer</a>
+</sup>
                 </td>
 <td class="text-right">{{ helper.format_number_with_commas(helper.format_number(bill.total)) }}
 </td>
@@ -267,7 +267,7 @@
         $('#editable_bill_id').val(id);
     }
 
-    function assignCustomerBill(id, amount) {
+    function assignCustomerBill(id, amount, customer, date) {
         $('#assign_customer_bill_id').val(id);
         $('#assign_bill_amount').val(amount);        
     }
