@@ -129,6 +129,22 @@ class StockTake():
             with self.db.conn.cursor() as cursor:
                 cursor.execute(
                     """
+                    UPDATE stock AS t
+                    SET opening = %s,
+                        updated_at = CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi',
+                        updated_by = %s
+                    FROM stock AS s
+                    WHERE s.id = %s
+                        AND t.product_id = s.product_id
+                        AND t.shop_id = s.shop_id
+                        AND t.stock_date = s.stock_date + 1
+                        AND t.opening = s.opening + s.additions
+                """,
+                (opening+additions, current_user.id, id)
+            )
+
+                cursor.execute(
+                    """
                     UPDATE stock
                     SET opening = %s, additions = %s,
                         updated_at = CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi',
