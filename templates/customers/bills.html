@@ -115,7 +115,7 @@
                             }}</u></b></th>
 <th class="text-center">
                     {% if (grand_total - grand_paid) > 0 and customer_id>0 %}                    
-                    <a href="#" style="background: lime;" onclick="updateBillAmount(0,{{ helper.format_number(grand_total - grand_paid) }});" data-toggle="modal" data-target="#newModal">
+                    <a href="#"  onclick="updateBillAmount(0,{{ helper.format_number(grand_total - grand_paid) }});" data-toggle="modal" data-target="#newModal">
 <i class="mdi mdi-cash-multiple" title="Pay Multiple Bills" style="color: limegreen;"> Pay Multiple Bills</i>        
                     </a>
                     {% endif %}
