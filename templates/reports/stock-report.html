@@ -51,17 +51,19 @@
         <tbody>
             {% for stock in stocks %}
             {% set total = stock.selling_price * stock.sold %}
-            <tr style="color: {{ 'red' if stock.sold>0 else 'black' }}">
-                <td>{{ stock.name }}</td>
-                <td><sub>{{ stock.category_name }}</sub></td>
-                <td class="text-center">{{ helper.format_number(stock.opening) }} {{ '+' ~ helper.format_number_with_commas(stock.additions) if stock.additions>0 }}
+            <tr>
+                <td style="color: {{ 'red' if stock.sold><0 else 'black' }}"
+>{{ stock.name }}</td>
+                <td style="color: {{ 'red' if stock.sold><0 else 'black' }}"
+><sub>{{ stock.category_name }}</sub></td>
+                <td style="color: {{ 'red' if stock.sold><0 else 'black' }}" class="text-center">{{ helper.format_number(stock.opening) }} {{ '+' ~ helper.format_number_with_commas(stock.additions) if stock.additions>0 }}
 </td>
-                <td class="text-center">{{ helper.format_number(stock.opening +
+                <td style="color: {{ 'red' if stock.sold><0 else 'black' }}" class="text-center">{{ helper.format_number(stock.opening +
                     stock.additions - stock.sold) }}</td>
-                <td class="text-center">{{ helper.format_number(stock.sold) }}</td>
-                <td class="text-center">{{ helper.format_number_with_commas(helper.format_number(stock.selling_price))
+                <td style="color: {{ 'red' if stock.sold><0 else 'black' }}" class="text-center">{{ helper.format_number(stock.sold) }}</td>
+                <td style="color: {{ 'red' if stock.sold><0 else 'black' }}" class="text-center">{{ helper.format_number_with_commas(helper.format_number(stock.selling_price))
                     }}</td>
-                <td class="text-center">{{ helper.format_number_with_commas(helper.format_number(total))}}</td>
+                <td style="color: {{ 'red' if stock.sold><0 else 'black' }}" class="text-center">{{ helper.format_number_with_commas(helper.format_number(total))}}</td>
             </tr>
             {% endfor %}
         </tbody>
