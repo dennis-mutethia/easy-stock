@@ -56,7 +56,7 @@
 >{{ stock.name }}</td>
                 <td style="color: {{ 'red' if stock.sold<0 else 'black' }}"
 ><sub>{{ stock.category_name }}</sub></td>
-                <td style="color: {{ 'red' if stock.sold<0 else 'black' }}" class="text-center">{{ helper.format_number(stock.opening) }} {{ '+' ~ helper.format_number_with_commas(stock.additions) if stock.additions>0 }}
+                <td style="color: {{ 'red' if stock.sold<0 else 'grey' }}" class="text-center">{{ helper.format_number(stock.opening) }} {{ '+' ~ helper.format_number_with_commas(stock.additions) if stock.additions>0 }}
 </td>
                 <td style="color: {{ 'red' if stock.sold<0 else 'black' }}" class="text-center">{{ helper.format_number(stock.opening +
                     stock.additions - stock.sold) }}</td>
