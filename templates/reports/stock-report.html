@@ -51,7 +51,7 @@
         <tbody>
             {% for stock in stocks %}
             {% set total = stock.selling_price * stock.sold %}
-            <tr style="color: {{ 'red' if stock.sold<0 else 'black' }}">
+            <tr style="color: {{ 'red' if stock.sold>0 else 'black' }}">
                 <td>{{ stock.name }}</td>
                 <td><sub>{{ stock.category_name }}</sub></td>
                 <td class="text-center">{{ helper.format_number(stock.opening) }} {{ '+' ~ helper.format_number_with_commas(stock.additions) if stock.additions>0 }}
