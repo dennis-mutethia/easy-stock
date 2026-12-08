@@ -113,12 +113,15 @@ class LoyaltyPoints():
         self.db.ensure_connection()
 
         try:
+            card_id = int(card_id)
             amount_spent = float(amount_spent)
+
+            if card_id <= 0:
+                return None, 'Please select a valid loyalty card.'
 
             if amount_spent <= 0:
                 return None, 'Amount spent must be greater than zero.'
 
-            # Preserve the existing loyalty rule:
             # KSh 100 spent earns 1 point.
             points_earned = amount_spent / 100
 
@@ -168,27 +171,30 @@ class LoyaltyPoints():
 
         except (ValueError, TypeError):
             self.db.conn.rollback()
-            return None, 'Please enter a valid amount spent.'
+            return None, 'Please enter a valid card and amount spent.'
 
         except Exception as e:
             print(f"LOYALTY ADD POINTS ERROR: {repr(e)}", flush=True)
             self.db.conn.rollback()
             return None, 'An error occurred while adding points. Please try again later.'
 
-
     def redeem_points(self, card_id, points_redeemed):
         self.db.ensure_connection()
 
         try:
+            card_id = int(card_id)
             points_redeemed = float(points_redeemed)
+
+            if card_id <= 0:
+                return None, 'Please select a valid loyalty card.'
 
             if points_redeemed <= 0:
                 return None, 'Points to redeem must be greater than zero.'
 
             with self.db.conn.cursor() as cursor:
 
-                # Lock the card so simultaneous redemption requests
-                # cannot spend the same points balance.
+                # Lock the card to prevent simultaneous redemptions
+                # from spending the same points balance.
                 cursor.execute(
                     """
                     SELECT id
@@ -241,7 +247,6 @@ class LoyaltyPoints():
                         f'Insufficient points. Available balance: {available_points:g}.'
                     )
 
-                # Preserve the existing rule:
                 # 1 point = KSh 1 redemption value.
                 amount_redeemed = points_redeemed
 
@@ -279,7 +284,7 @@ class LoyaltyPoints():
 
         except (ValueError, TypeError):
             self.db.conn.rollback()
-            return None, 'Please enter a valid number of points.'
+            return None, 'Please enter a valid card and number of points.'
 
         except Exception as e:
             print(f"LOYALTY REDEEM POINTS ERROR: {repr(e)}", flush=True)
@@ -301,13 +306,13 @@ class LoyaltyPoints():
 
             elif action == 'add_points':
                 success, errors = self.add_points(
-                    request.form.get('id'),
+                    request.form.get('card_id'),
                     request.form.get('amount_spent')
                 )
 
             elif action == 'redeem_points':
                 success, errors = self.redeem_points(
-                    request.form.get('id'),
+                    request.form.get('card_id'),
                     request.form.get('points_redeemed')
                 )
 
