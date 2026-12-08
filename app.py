@@ -274,7 +274,7 @@ def shareAndroidApp():
 
 @app.route('/download/android', methods=['GET'])
 def download_android():
-    return send_from_directory('static/bundles', 'EasyStock_V2.3.0.apk', as_attachment=True)
+    return send_from_directory('static/bundles', 'EasyStock_V2.3.1.apk', as_attachment=True)
 
 if __name__ == '__main__':
     debug_mode = os.getenv('IS_DEBUG', False) in ['True', '1', 't']
