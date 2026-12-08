@@ -101,11 +101,11 @@ class StockTake():
         """
 
         params = [
-            shop_id,       # previous_date shop
-            stock_date,    # previous_date cutoff
-            shop_id,       # yesterday shop
-            shop_id,       # today shop
-            stock_date,    # today date
+            shop_id,
+            stock_date,
+            shop_id,
+            shop_id,
+            stock_date,
             in_stock
         ]
 
@@ -201,7 +201,6 @@ class StockTake():
         try:
             with self.db.conn.cursor() as cursor:
 
-                # Update the next day's opening balance.
                 cursor.execute(
                     """
                     UPDATE stock AS t
@@ -230,7 +229,6 @@ class StockTake():
                     )
                 )
 
-                # Update the selected stock record.
                 cursor.execute(
                     """
                     UPDATE stock
@@ -418,7 +416,6 @@ class StockTake():
     def __call__(self):
 
         nairobi = pytz.timezone("Africa/Nairobi")
-
         now = datetime.now(nairobi)
 
         current_date = now.strftime('%Y-%m-%d')
@@ -460,8 +457,12 @@ class StockTake():
 
         elif request.method == 'GET':
 
-            # Preserve existing daily stock loading behaviour.
-            DailyStockLoader()()
+            # Ensure this shop has today's stock records,
+            # even if the scheduled GHA job has not run yet.
+            DailyStockLoader().load(
+                current_date,
+                current_user.shop.id
+            )
 
             search = request.args.get('search', '')
 
