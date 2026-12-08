@@ -3,64 +3,135 @@ from datetime import datetime, timedelta
 from flask import render_template, request
 from flask_login import current_user
 
-from utils.entities import Bill
+from utils.entities import CustomerBillReport
 from utils.helper import Helper
 from utils.customers.customers import Customers
 from utils.customers.payments import Payments
-from utils.settings.system_users import SystemUsers
 
 class CustomerBills():
     def __init__(self, db): 
         self.db = db  
         self.customers = Customers(self.db)
-          
-    def fetch(self, from_date, to_date, bill_status, customer_id=0, customers=None, payment_modes=None):
-        # Mutable default args are a Python gotcha — use None and default inside
-        customers      = customers or []
-        payment_modes  = payment_modes or []
+              
+       
+    def fetch(self, from_date, to_date, bill_status, customer_id=0,
+          customers=None, payment_modes=None):
 
         self.db.ensure_connection()
-        end_date = (
-        datetime.strptime(to_date, "%Y-%m-%d") + timedelta(days=1)
-    ).strftime("%Y-%m-%d")
+
+        end_date = (datetime.strptime(to_date, "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d")
+
+        query = """
+            WITH filtered_bills AS (
+                SELECT b.*
+                FROM bills b
+                WHERE
+                    b.created_at >= %s
+                    AND b.created_at < %s
+                    AND b.shop_id = %s
+                    AND b.total != 'Nan'
+        """
+
+        params = [from_date, end_date, current_user.shop.id]
+
+        if bill_status == 1:
+            query += " AND b.paid >= b.total"
+
+        elif bill_status == 2:
+            query += " AND b.paid < b.total"
+
+        if customer_id > 0:
+            query += " AND b.customer_id = %s"
+            params.append(customer_id)
+
+        query += """
+            ),
+
+            payment_summary AS (
+                SELECT
+                    p.bill_id,
+
+                    SUM(p.amount) FILTER (
+                        WHERE pm.name = 'CASH'
+                    ) AS cash,
+
+                    SUM(p.amount) FILTER (
+                        WHERE pm.name = 'MPESA'
+                    ) AS mpesa,
+
+                    ARRAY_AGG(
+                        DISTINCT DATE(p.created_at)
+                        ORDER BY DATE(p.created_at)
+                    ) AS payment_dates
+
+                FROM payments p
+
+                INNER JOIN payment_modes pm
+                    ON pm.id = p.payment_mode_id
+
+                INNER JOIN filtered_bills fb
+                    ON fb.id = p.bill_id
+
+                GROUP BY p.bill_id
+            )
+
+            SELECT
+                b.id,
+                b.total,
+                b.paid,
+                DATE(b.created_at) AS created_at,
+
+                b.customer_id,
+                c.name AS customer_name,
+                c.phone AS customer_phone,
+
+                b.created_by,
+                u.name AS user_name,
+
+                COALESCE(ps.cash, 0) AS cash,
+                COALESCE(ps.mpesa, 0) AS mpesa,
+
+                COALESCE(
+                    ps.payment_dates,
+                    ARRAY[]::date[]
+                ) AS date_paid
+
+            FROM filtered_bills b
+
+            LEFT JOIN customers c
+                ON c.id = b.customer_id
+
+            LEFT JOIN users u
+                ON u.id = b.created_by
+
+            LEFT JOIN payment_summary ps
+                ON ps.bill_id = b.id
+
+            ORDER BY b.created_at DESC
+        """
 
         with self.db.conn.cursor() as cursor:
-            query = """
-            SELECT id, total, paid, DATE(created_at) AS created_at, customer_id, created_by
-            FROM bills
-            WHERE created_at >= %s AND created_at < %s AND shop_id = %s AND total != 'Nan'
-            """
-            params = [from_date, end_date, current_user.shop.id]
-            
-            if bill_status == 1:
-                query += " AND paid>=total"
-            if bill_status == 2:
-                query += " AND paid<total"
-            if customer_id > 0:
-                query += " AND customer_id=%s"
-                params.append(customer_id)
-            
-            query += " ORDER BY created_at DESC"
             cursor.execute(query, tuple(params))
             data = cursor.fetchall()
 
-        if not data:
-            return []
-
-        users_map         = {u.id: u for u in SystemUsers(self.db).fetch()}
-        customers_map     = {c.id: c for c in customers}
-        payment_modes_map = {p.id: p for p in payment_modes}
-        payments_map      = {}
-        for p in Payments(self.db).fetch(payment_modes_map, users_map):
-            payments_map.setdefault(p.bill_id, []).append(p)
-
         return [
-            Bill(row[0], row[1], row[2], row[3],
-                 customers_map.get(row[4]),
-                 users_map.get(row[5]),
-                 payments_map.get(row[0], [])
-            ) for row in data
+            CustomerBillReport(
+                row[0],   # id
+                row[1],   # total
+                row[2],   # paid
+                row[3],   # created_at
+                row[4],   # customer_id
+                row[5],   # customer_name
+                row[6],   # customer_phone
+                row[7],   # user_id
+                row[8],   # user_name
+                row[9],   # cash
+                row[10],  # mpesa
+                row[11]   # date_paid
+            )
+            for row in data
         ]
+
             
     def get_bills_to_pay(self, customer_id, paid):
         self.db.ensure_connection()
