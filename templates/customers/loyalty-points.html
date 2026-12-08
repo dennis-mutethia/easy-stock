@@ -30,35 +30,31 @@
                 <td class="text-center">{{ card.points }}</td>
 
                 <td class="text-center">
-                    <a href="#"
-                        onclick="addPoints(
-                            {{ card.id }},
-                            {{ card.card_no|tojson }},
-                            {{ card.name|tojson }},
-                            {{ card.points }}
-                        ); return false;"
+                    <button type="button"
+                        class="btn btn-xs btn-success btn-flat add-points-button"
+                        data-card-id="{{ card.id }}"
+                        data-card-no="{{ card.card_no }}"
+                        data-name="{{ card.name }}"
+                        data-points="{{ card.points }}"
                         data-toggle="modal"
                         data-target="#addPointsModal"
-                        class="btn btn-xs btn-success btn-flat"
                         title="Add Points">
                         <i class="mdi mdi-plus-circle"> Add Points</i>
-                    </a>
+                    </button>
                 </td>
 
                 <td class="text-center">
-                    <a href="#"
-                        onclick="redeemPoints(
-                            {{ card.id }},
-                            {{ card.card_no|tojson }},
-                            {{ card.name|tojson }},
-                            {{ card.points }}
-                        ); return false;"
+                    <button type="button"
+                        class="btn btn-xs btn-warning btn-flat redeem-points-button"
+                        data-card-id="{{ card.id }}"
+                        data-card-no="{{ card.card_no }}"
+                        data-name="{{ card.name }}"
+                        data-points="{{ card.points }}"
                         data-toggle="modal"
                         data-target="#redeemPointsModal"
-                        class="btn btn-xs btn-warning btn-flat"
                         title="Redeem Points">
                         <i class="mdi mdi-credit-card"> Redeem</i>
-                    </a>
+                    </button>
                 </td>
             </tr>
 
@@ -391,9 +387,16 @@
     }
 
 
-    function addPoints(id, cardNo, name, points) {
-        $("#add_points_id").val(String(id));
+    // Populate Add Points modal directly from the button data attributes.
+    $(document).on("click", ".add-points-button", function() {
+        let button = $(this);
 
+        let cardId = button.attr("data-card-id");
+        let cardNo = button.attr("data-card-no");
+        let name = button.attr("data-name");
+        let points = parseFloat(button.attr("data-points")) || 0;
+
+        $("#add_points_id").val(cardId);
         $("#add_points_card_no").text(cardNo);
         $("#add_points_name").text(name);
 
@@ -402,26 +405,29 @@
 
         $("#original_points").val(points);
         $("#new_points").val(points);
-    }
+    });
 
 
     function updatePointsGained() {
         let amountSpent = parseFloat($("#amount_spent").val()) || 0;
-
         let pointsGained = amountSpent / 100;
-
-        let originalPoints =
-            parseFloat($("#original_points").val()) || 0;
+        let originalPoints = parseFloat($("#original_points").val()) || 0;
 
         $("#points_gained").val(pointsGained);
-
         $("#new_points").val(originalPoints + pointsGained);
     }
 
 
-    function redeemPoints(id, cardNo, name, points) {
-        $("#redeem_points_id").val(String(id));
+    // Populate Redeem Points modal directly from the button data attributes.
+    $(document).on("click", ".redeem-points-button", function() {
+        let button = $(this);
 
+        let cardId = button.attr("data-card-id");
+        let cardNo = button.attr("data-card-no");
+        let name = button.attr("data-name");
+        let points = parseFloat(button.attr("data-points")) || 0;
+
+        $("#redeem_points_id").val(cardId);
         $("#redeem_points_card_no").text(cardNo);
         $("#redeem_points_name").text(name);
 
@@ -429,28 +435,21 @@
         $("#points_redeemed").attr('max', points);
 
         $("#amount_redeemed").val('');
-
         $("#original_points_").val(points);
         $("#new_points_").val(points);
-    }
+    });
 
 
     function updatePointsRedeemed() {
-        let pointsToRedeem =
-            parseFloat($("#points_redeemed").val()) || 0;
-
-        let originalPoints =
-            parseFloat($("#original_points_").val()) || 0;
+        let pointsToRedeem = parseFloat($("#points_redeemed").val()) || 0;
+        let originalPoints = parseFloat($("#original_points_").val()) || 0;
 
         $("#amount_redeemed").val(pointsToRedeem);
-
-        $("#new_points_").val(
-            originalPoints - pointsToRedeem
-        );
+        $("#new_points_").val(originalPoints - pointsToRedeem);
     }
 
 
-    // Validate and confirm that the card ID is present before submission.
+    // Validate Add Points submission.
     $("#addPointsForm").on("submit", function(event) {
         let cardId = $("#add_points_id").val();
 
@@ -462,6 +461,7 @@
     });
 
 
+    // Validate Redeem Points submission.
     $("#redeemPointsForm").on("submit", function(event) {
         let cardId = $("#redeem_points_id").val();
 
