@@ -226,7 +226,25 @@ class CustomerBillReport:
         self.cash = cash
         self.mpesa = mpesa
         self.date_paid = date_paid or []
+    
 
-          
+class ExpenseReport:
+    def __init__(
+        self,
+        id,
+        date,
+        name,
+        amount,
+        user_id,
+        user_name
+    ):
+        self.id = id
+        self.date = date
+        self.name = name
+        self.amount = amount
+
+        self.user_id = user_id
+        self.user_name = user_name
+
         
         
