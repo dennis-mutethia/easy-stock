@@ -170,9 +170,11 @@ class LoyaltyPoints():
             self.db.conn.rollback()
             return None, 'Please enter a valid amount spent.'
 
-        except Exception:
+        except Exception as e:
+            print(f"LOYALTY ADD POINTS ERROR: {repr(e)}", flush=True)
             self.db.conn.rollback()
             return None, 'An error occurred while adding points. Please try again later.'
+
 
     def redeem_points(self, card_id, points_redeemed):
         self.db.ensure_connection()
@@ -279,7 +281,8 @@ class LoyaltyPoints():
             self.db.conn.rollback()
             return None, 'Please enter a valid number of points.'
 
-        except Exception:
+        except Exception as e:
+            print(f"LOYALTY REDEEM POINTS ERROR: {repr(e)}", flush=True)
             self.db.conn.rollback()
             return None, 'An error occurred while redeeming points. Please try again later.'
 
