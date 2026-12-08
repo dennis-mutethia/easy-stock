@@ -67,10 +67,9 @@
                 <td class="text-center">{{ bill.created_at }} 
 </td>
                 <td>
-                    {% if bill.customer %}
-                    {{ bill.customer.name }}
-                    {% endif %}<br />
-<sup>[{{ bill.user.name }}]</sup>
+                    {{ bill.customer_name }}
+                    <br />
+<sup>[{{ bill.user_name }}]</sup>
                 </td>          
                 <td class="text-right">{{ helper.format_number_with_commas(helper.format_number(bill.total)) }}
 </td>
