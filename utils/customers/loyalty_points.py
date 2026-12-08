@@ -105,12 +105,20 @@ class LoyaltyPoints():
             self.db.conn.commit()
             return f'Loyalty card {card_no} added successfully.', None
 
-        except Exception:
+        except Exception as e:
+            print(f"LOYALTY ADD CARD ERROR: {repr(e)}", flush=True)
             self.db.conn.rollback()
             return None, 'Card number already exists or this customer already has a card.'
 
     def add_points(self, card_id, amount_spent):
         self.db.ensure_connection()
+
+        print(
+            "LOYALTY ADD POINTS INPUT:",
+            repr(card_id),
+            repr(amount_spent),
+            flush=True
+        )
 
         try:
             card_id = int(card_id)
@@ -169,7 +177,14 @@ class LoyaltyPoints():
                 None
             )
 
-        except (ValueError, TypeError):
+        except (ValueError, TypeError) as e:
+            print(
+                "LOYALTY ADD POINTS VALIDATION ERROR:",
+                repr(card_id),
+                repr(amount_spent),
+                repr(e),
+                flush=True
+            )
             self.db.conn.rollback()
             return None, 'Please enter a valid card and amount spent.'
 
@@ -180,6 +195,13 @@ class LoyaltyPoints():
 
     def redeem_points(self, card_id, points_redeemed):
         self.db.ensure_connection()
+
+        print(
+            "LOYALTY REDEEM POINTS INPUT:",
+            repr(card_id),
+            repr(points_redeemed),
+            flush=True
+        )
 
         try:
             card_id = int(card_id)
@@ -282,7 +304,14 @@ class LoyaltyPoints():
                 None
             )
 
-        except (ValueError, TypeError):
+        except (ValueError, TypeError) as e:
+            print(
+                "LOYALTY REDEEM POINTS VALIDATION ERROR:",
+                repr(card_id),
+                repr(points_redeemed),
+                repr(e),
+                flush=True
+            )
             self.db.conn.rollback()
             return None, 'Please enter a valid card and number of points.'
 
