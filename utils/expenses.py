@@ -90,13 +90,19 @@ class Expenses():
             
     def delete(self, id):
         self.db.ensure_connection()
+
         try:
             with self.db.conn.cursor() as cursor:
                 cursor.execute(
-                    "DELETE FROM expenses WHERE id = %s",
-                    (id,)
+                    """
+                    DELETE FROM expenses
+                    WHERE id = %s AND shop_id = %s
+                    """,
+                    (id, current_user.shop.id)
                 )
+
                 self.db.conn.commit()
+
         except Exception as e:
             self.db.conn.rollback()
             print(f"Error deleting expense: {e}")
