@@ -129,6 +129,8 @@ class LoyaltyPoints():
             'customers/loyalty-points.html',
             helper=Helper(),
             cards=self.fetch(),
+            menu='customers',
+            sub_menu='loyalty_points',
             page_title='Loyalty Points',
             success = success,
             errors = errors
