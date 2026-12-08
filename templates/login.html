@@ -302,27 +302,46 @@
 
     {% include 'footer.html' %}
 
-    <script>
-        if ($toastr_message)
-            toastr.success($toastr_message);
+    
+<script>
+    if ($toastr_message)
+        toastr.success($toastr_message);
 
-        if ($toastr_err_message)
-            toastr.error($toastr_err_message);
+    if ($toastr_err_message)
+        toastr.error($toastr_err_message);
 
-        // Registration form submission
-        $("#register-form").on("submit", function () {
-            $("#register-button")
-                .html("Creating Your Company...")
-                .prop("disabled", true);
-        });
+    // Normalize Kenyan phone numbers to 07XXXXXXXX
+    function normalizePhone(input) {
+        let digits = input.value.replace(/\D/g, '');
 
-        // Password reset form submission
-        $("#reset-form").on("submit", function () {
-            $("#reset-button")
-                .html("Sending Reset Code...")
-                .prop("disabled", true);
-        });
-    </script>
+        if (digits.length >= 9) {
+            input.value = '0' + digits.slice(-9);
+        }
+    }
 
+    // Login form
+    $("#login-form").on("submit", function () {
+        normalizePhone(this.phone);
+    });
+
+    // Registration form
+    $("#register-form").on("submit", function () {
+        normalizePhone(this.user_phone);
+
+        $("#register-button")
+            .html("Creating Your Company...")
+            .prop("disabled", true);
+    });
+
+    // Password reset form
+    $("#reset-form").on("submit", function () {
+        normalizePhone(this.phone);
+
+        $("#reset-button")
+            .html("Sending Reset Code...")
+            .prop("disabled", true);
+    });
+</script>
 </body>
 </html>
+
