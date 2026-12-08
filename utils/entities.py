@@ -191,7 +191,42 @@ class Cards():
         self.phone = phone
         self.points = points
         
-        
+
+class CustomerBillReport:
+    def __init__(
+        self,
+        id,
+        total,
+        paid,
+        created_at,
+        customer_id,
+        customer_name,
+        customer_phone,
+        user_id,
+        user_name,
+        cash,
+        mpesa,
+        date_paid
+    ):
+        self.id = id
+        self.total = total
+        self.paid = paid
+        self.created_at = created_at
+
+        # Customer details
+        self.customer_id = customer_id
+        self.customer_name = customer_name
+        self.customer_phone = customer_phone
+
+        # User details
+        self.user_id = user_id
+        self.user_name = user_name
+
+        # Payment summaries
+        self.cash = cash
+        self.mpesa = mpesa
+        self.date_paid = date_paid or []
+
           
         
         
