@@ -32,9 +32,7 @@
                             placeholder="Phone number"
                             aria-label="Phone"
                             required
-                            pattern="[0-9]{9}"
-                            maxlength="9"
-                            inputmode="numeric"
+                            inputmode="tel"
                             autocomplete="username"
                         />
                     </div>
@@ -183,9 +181,7 @@
                                     type="tel"
                                     name="user_phone"
                                     id="user_phone"
-                                    pattern="[0-9]{9}"
-                                    maxlength="9"
-                                    inputmode="numeric"
+                                    inputmode="tel"
                                     class="form-control input-sm"
                                     placeholder="Enter Your Phone"
                                     autocomplete="tel"
@@ -257,9 +253,7 @@
                                     type="tel"
                                     name="phone"
                                     id="reset-phone"
-                                    pattern="[0-9]{9}"
-                                    maxlength="9"
-                                    inputmode="numeric"
+                                    inputmode="tel"
                                     class="form-control input-sm"
                                     placeholder="Enter Your Phone"
                                     autocomplete="tel"
@@ -302,46 +296,45 @@
 
     {% include 'footer.html' %}
 
-    
-<script>
-    if ($toastr_message)
-        toastr.success($toastr_message);
+    <script>
+        if ($toastr_message)
+            toastr.success($toastr_message);
 
-    if ($toastr_err_message)
-        toastr.error($toastr_err_message);
+        if ($toastr_err_message)
+            toastr.error($toastr_err_message);
 
-    // Normalize Kenyan phone numbers to 07XXXXXXXX
-    function normalizePhone(input) {
-        let digits = input.value.replace(/\D/g, '');
+        // Normalize Kenyan phone numbers to 07XXXXXXXX
+        function normalizePhone(input) {
+            let digits = input.value.replace(/\D/g, '');
 
-        if (digits.length >= 9) {
-            input.value = '0' + digits.slice(-9);
+            if (digits.length >= 9) {
+                input.value = '0' + digits.slice(-9);
+            }
         }
-    }
 
-    // Login form
-    $("#login-form").on("submit", function () {
-        normalizePhone(this.phone);
-    });
+        // Login form
+        $("#login-form").on("submit", function () {
+            normalizePhone(this.elements["phone"]);
+        });
 
-    // Registration form
-    $("#register-form").on("submit", function () {
-        normalizePhone(this.user_phone);
+        // Registration form
+        $("#register-form").on("submit", function () {
+            normalizePhone(this.elements["user_phone"]);
 
-        $("#register-button")
-            .html("Creating Your Company...")
-            .prop("disabled", true);
-    });
+            $("#register-button")
+                .html("Creating Your Company...")
+                .prop("disabled", true);
+        });
 
-    // Password reset form
-    $("#reset-form").on("submit", function () {
-        normalizePhone(this.phone);
+        // Password reset form
+        $("#reset-form").on("submit", function () {
+            normalizePhone(this.elements["phone"]);
 
-        $("#reset-button")
-            .html("Sending Reset Code...")
-            .prop("disabled", true);
-    });
-</script>
+            $("#reset-button")
+                .html("Sending Reset Code...")
+                .prop("disabled", true);
+        });
+    </script>
+
 </body>
 </html>
-
