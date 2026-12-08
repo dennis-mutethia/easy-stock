@@ -42,7 +42,7 @@
             <tr>
                 <td>{{ expense.date }}</td>
                 <td>{{ expense.name }}</td>
-                <td>{{ expense.user.name }}</td>
+                <td>{{ expense.user_name or 'Deleted User' }}</td>
                 <td class="text-right">{{ helper.format_number_with_commas(expense.amount) }}</td>
             </tr>
             {% endfor %}
