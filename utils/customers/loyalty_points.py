@@ -4,7 +4,7 @@ from flask_login import current_user
 
 from utils.helper import Helper
 from utils.entities import Cards
-from utils.customers import Customers
+from utils.customers.customers import Customers
 
 
 class LoyaltyPoints():
