@@ -242,18 +242,18 @@ CREATE TABLE IF NOT EXISTS cashbox (
 
 -- Table structure for table cards
 DROP TABLE IF EXISTS cards;
-CREATE TABLE IF NOT EXISTS cards (
-  id SERIAL PRIMARY KEY,
-  card_no TEXT,
-  name TEXT,
-  phone TEXT,
-  shop_id INT,
-  created_at TIMESTAMP,
-  created_by INT,
-  updated_at TIMESTAMP,
-  updated_by INT,
-  UNIQUE (card_no, shop_id),
-  UNIQUE (phone, shop_id)
+CREATE TABLE cards (
+    id SERIAL PRIMARY KEY,
+    customer_id INT NOT NULL REFERENCES customers(id),
+    card_no TEXT NOT NULL,
+    shop_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_by INT,
+    updated_at TIMESTAMP,
+    updated_by INT,
+
+    UNIQUE (card_no, shop_id),
+    UNIQUE (customer_id, shop_id)
 );
 
 -- Table structure for table points
