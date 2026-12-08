@@ -163,7 +163,7 @@
     <div class="modal-dialog" role="document">
         <div class="modal-content">
 
-            <form method="POST">
+            <form method="POST" id="addPointsForm">
 
                 <input type="hidden" id="add_points_id" name="card_id" />
 
@@ -273,7 +273,7 @@
     <div class="modal-dialog" role="document">
         <div class="modal-content">
 
-            <form method="POST">
+            <form method="POST" id="redeemPointsForm">
 
                 <input type="hidden" id="redeem_points_id" name="card_id" />
 
@@ -392,7 +392,7 @@
 
 
     function addPoints(id, cardNo, name, points) {
-        $("#add_points_id").val(id);
+        $("#add_points_id").val(String(id));
 
         $("#add_points_card_no").text(cardNo);
         $("#add_points_name").text(name);
@@ -420,7 +420,7 @@
 
 
     function redeemPoints(id, cardNo, name, points) {
-        $("#redeem_points_id").val(id);
+        $("#redeem_points_id").val(String(id));
 
         $("#redeem_points_card_no").text(cardNo);
         $("#redeem_points_name").text(name);
@@ -442,14 +442,35 @@
         let originalPoints =
             parseFloat($("#original_points_").val()) || 0;
 
-        let amountRedeemed = pointsToRedeem;
-
-        $("#amount_redeemed").val(amountRedeemed);
+        $("#amount_redeemed").val(pointsToRedeem);
 
         $("#new_points_").val(
             originalPoints - pointsToRedeem
         );
     }
+
+
+    // Validate and confirm that the card ID is present before submission.
+    $("#addPointsForm").on("submit", function(event) {
+        let cardId = $("#add_points_id").val();
+
+        if (!cardId || !/^\d+$/.test(cardId)) {
+            event.preventDefault();
+            toastr.error("Please select a valid loyalty card first.");
+            return false;
+        }
+    });
+
+
+    $("#redeemPointsForm").on("submit", function(event) {
+        let cardId = $("#redeem_points_id").val();
+
+        if (!cardId || !/^\d+$/.test(cardId)) {
+            event.preventDefault();
+            toastr.error("Please select a valid loyalty card first.");
+            return false;
+        }
+    });
 
 </script>
 
