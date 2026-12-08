@@ -1,3 +1,4 @@
+
 {% extends 'base.html' %}
 
 {% block content %}
@@ -35,7 +36,7 @@
                             {{ card.card_no|tojson }},
                             {{ card.name|tojson }},
                             {{ card.points }}
-                        )"
+                        ); return false;"
                         data-toggle="modal"
                         data-target="#addPointsModal"
                         class="btn btn-xs btn-success btn-flat"
@@ -51,7 +52,7 @@
                             {{ card.card_no|tojson }},
                             {{ card.name|tojson }},
                             {{ card.points }}
-                        )"
+                        ); return false;"
                         data-toggle="modal"
                         data-target="#redeemPointsModal"
                         class="btn btn-xs btn-warning btn-flat"
@@ -73,9 +74,7 @@
 </div>
 
 
-<!-- ========================================================= -->
 <!-- ADD NEW CARD MODAL -->
-<!-- ========================================================= -->
 
 <div class="modal fade" id="newModal" tabindex="-1" role="dialog"
     aria-labelledby="newModalLabel" aria-hidden="true">
@@ -155,9 +154,7 @@
 </div>
 
 
-<!-- ========================================================= -->
 <!-- ADD POINTS MODAL -->
-<!-- ========================================================= -->
 
 <div class="modal fade" id="addPointsModal" tabindex="-1"
     role="dialog" aria-labelledby="addPointsModalLabel"
@@ -168,7 +165,7 @@
 
             <form method="POST">
 
-                <input type="hidden" id="add_points_id" name="id" />
+                <input type="hidden" id="add_points_id" name="card_id" />
 
                 <div class="modal-header">
                     <h5 class="text-center">
@@ -267,9 +264,7 @@
 </div>
 
 
-<!-- ========================================================= -->
 <!-- REDEEM POINTS MODAL -->
-<!-- ========================================================= -->
 
 <div class="modal fade" id="redeemPointsModal" tabindex="-1"
     role="dialog" aria-labelledby="redeemPointsModalLabel"
@@ -280,7 +275,7 @@
 
             <form method="POST">
 
-                <input type="hidden" id="redeem_points_id" name="id" />
+                <input type="hidden" id="redeem_points_id" name="card_id" />
 
                 <div class="modal-header">
                     <h5 class="text-center">
@@ -398,6 +393,7 @@
 
     function addPoints(id, cardNo, name, points) {
         $("#add_points_id").val(id);
+
         $("#add_points_card_no").text(cardNo);
         $("#add_points_name").text(name);
 
