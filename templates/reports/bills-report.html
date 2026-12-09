@@ -48,18 +48,15 @@
         </style>      
         <thead>
             <tr>
-                <th class="text-center" rowspan="2">DATE</th>
-                <th rowspan="2">CUSTOMER<br />
+                <th class="text-center">DATE</th>
+                <th>CUSTOMER<br />
 <sup>[Sold By]</sup>
 </th>
-                <th class="text-center" rowspan="2">TOTAL</th>
-                <th class="text-center" rowspan="2">PAID ON</th>
-                <th class="text-center" colspan="2">PAID</th>
-                <th class="text-center" rowspan="2">BAL</th>
-            </tr>
-            <tr>
-                <th class="text-center">CASH</th>
-                <th class="text-center">MPESA</th>
+                <th class="text-center">TOTAL</th>
+                <th class="text-center"PAID<br />
+<sup>[Paid On]</sup>
+</th>
+                <th class="text-center">BAL</th>
             </tr>
         </thead>
         <tbody>
@@ -74,17 +71,16 @@
                 </td>          
                 <td class="text-right">{{ helper.format_number_with_commas(helper.format_number(bill.total)) }}
 </td>
-                <td>
-                    {% for date in bill.date_paid %}
+                
+                <td class="text-right text-success">{{ helper.format_number_with_commas(helper.format_number(bill.cash+bill.mpesa)) }} <br />
+                    <sup>
+                        {% for date in bill.date_paid %}
                         {{ date }} 
                         {% if not loop.last %} <br /> 
                         {% endif %}
-                    {% endfor %}
+                        {% endfor %}
+                    </sup>
                 </td>
-                <td class="text-right text-warning">{{ helper.format_number_with_commas(helper.format_number(bill.cash))
-                    }}</td>
-                <td class="text-right text-success">{{
-                    helper.format_number_with_commas(helper.format_number(bill.mpesa)) }}</td>
                 <td class="text-right text-danger">{{
                     helper.format_number_with_commas(helper.format_number(bill.total-bill.paid)) if bill.total >
                     bill.paid else '' }}</td>
