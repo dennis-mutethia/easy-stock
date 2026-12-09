@@ -35,7 +35,7 @@ class Companies():
                l.id as license_id, 
                l.key, 
                DATE(l.expires_at), 
-               p.name as package,
+               p.description as package,
               EXTRACT(DAY FROM (l.expires_at - CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi')) as validity,
                p.color
             FROM companies c
