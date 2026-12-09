@@ -150,6 +150,7 @@ class MyShops():
         
         shops = self.fetch() 
         shop_types = self.fetch_shop_types()
+        package = self.db.get_package_by_id(current_user.license.package_id)
             
         return render_template('settings/my-shops.html', page_title='My Shops', helper=Helper(),
-                               shops=shops, shop_types=shop_types, toastr_message=toastr_message )
+                               shops=shops, shop_types=shop_types, package=package, toastr_message=toastr_message )
