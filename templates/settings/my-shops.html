@@ -100,10 +100,13 @@
                             </select>
                         </div>
                     </div>
+                    {% if not new_shop_slot %}
+                    <small class="text-danger">You have reached the maximum number of shops allowed in this package.<br/>To add more shops kindly <a href="">Upgrade your Package</a></small>
+                    {% endif %}
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
-                    <button type="submit" id="submit_shop_details" name="action" value="add"
+                    <button type="submit" {% if not new_shop_slot %}disabled{% endif %} id="submit_shop_details" name="action" value="add"
                         class="btn btn-success">Save Shop</button>
                 </div>
             </form>
