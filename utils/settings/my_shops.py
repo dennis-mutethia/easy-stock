@@ -151,6 +151,18 @@ class MyShops():
         shops = self.fetch() 
         shop_types = self.fetch_shop_types()
         package = self.db.get_package_by_id(current_user.license.package_id)
+
+        shop_limits = {
+            'TRIAL': 1,
+            'SOLO': 1,
+            'DUO': 2,
+            'TRIO': 3,
+            'GROWTH': 4,
+            'SCALE': 5,
+            'ENTERPRISE': 10
+        }
+
+        new_shop_slot = len(shops) < shop_limits.get(package.name, 0)
             
         return render_template('settings/my-shops.html', page_title='My Shops', helper=Helper(),
-                               shops=shops, shop_types=shop_types, package=package, toastr_message=toastr_message )
+                               shops=shops, shop_types=shop_types, new_shop_slot=new_shop_slot, toastr_message=toastr_message )
