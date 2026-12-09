@@ -3,7 +3,7 @@
 
 {% block content %}
 <!-- ============================================================== -->
-<!-- Container fluid  -->
+<!-- Container fluid -->
 <!-- ============================================================== -->
 <div class="container-fluid table-responsive bg-dark">
     <style>
@@ -20,9 +20,13 @@
                 <th class="text-center">SHOP TYPE</th>
                 <th colspan="2" class="text-center">
                     {% if current_user.user_level.id in [0, 1] %}
-                    <a href="#" class="btn btn-xs btn-primary btn-flat" style="width: 100%"
-                        data-toggle="modal" onclick="addNewShop();"
-                        data-target="#newModal">Add New Shop</a>
+                    <a href="#" class="btn btn-xs btn-primary btn-flat"
+                        style="width: 100%"
+                        data-toggle="modal"
+                        onclick="addNewShop();"
+                        data-target="#newModal">
+                        Add New Shop
+                    </a>
                     {% else %}
                     EDIT
                     {% endif %}
@@ -35,9 +39,11 @@
             <tr>
                 <td>
                     <form method="POST">
-                        <input id="name_{{ shop.id }}" name="name" type="hidden"
-                            value="{{ shop.name }}" />
-                        <input name="shop_id" type="hidden" value="{{ shop.id }}" />
+                        <input id="name_{{ shop.id }}" name="name"
+                            type="hidden" value="{{ shop.name }}" />
+
+                        <input name="shop_id" type="hidden"
+                            value="{{ shop.id }}" />
 
                         {% if shop.id != current_user.shop.id %}
                         <button type="submit" name="action" value="switch"
@@ -51,17 +57,24 @@
                     </form>
                 </td>
 
-                <td id="location_{{ shop.id }}">{{ shop.location }}</td>
+                <td id="location_{{ shop.id }}">
+                    {{ shop.location }}
+                </td>
 
-                <td id="shop_type_{{ shop.id }}">{{ shop.shop_type.name }}</td>
+                <td id="shop_type_{{ shop.id }}">
+                    {{ shop.shop_type.name }}
+                </td>
 
-                <input id="shop_type_id_{{ shop.id }}" type="hidden"
-                    value="{{ shop.shop_type.id }}" />
+                <input id="shop_type_id_{{ shop.id }}"
+                    type="hidden" value="{{ shop.shop_type.id }}" />
 
                 <td class="text-center">
-                    <a href="#" onclick="editShop({{ shop.id }})"
-                        data-toggle="modal" data-target="#newModal">
-                        <i class="mdi mdi-border-color" title="Edit Shop"></i>
+                    <a href="#"
+                        onclick="editShop({{ shop.id }})"
+                        data-toggle="modal"
+                        data-target="#newModal">
+                        <i class="mdi mdi-border-color"
+                            title="Edit Shop"></i>
                     </a>
                 </td>
 
@@ -69,8 +82,10 @@
                     {% if current_user.user_level.id == 0 and shop.id != current_user.shop.id and shop.id > 0 %}
                     <a href="#"
                         onclick="deleteItem({{ shop.id }}, '{{ shop.name }}', '{{ shop.location }}')"
-                        data-toggle="modal" data-target="#deleteModal">
-                        <i class="mdi mdi-delete" style="color: red"
+                        data-toggle="modal"
+                        data-target="#deleteModal">
+                        <i class="mdi mdi-delete"
+                            style="color: red"
                             title="Delete Shop"></i>
                     </a>
                     {% endif %}
@@ -81,7 +96,7 @@
     </table>
 </div>
 <!-- ============================================================== -->
-<!-- End Container fluid  -->
+<!-- End Container fluid -->
 <!-- ============================================================== -->
 
 
@@ -95,6 +110,7 @@
         <div class="modal-content">
 
             <form method="POST">
+
                 <input type="hidden" id="shop_id" name="shop_id" />
 
                 <div class="modal-header text-center">
@@ -114,8 +130,10 @@
                         </label>
 
                         <div class="col-8">
-                            <input required="required" type="text"
-                                name="name" id="name"
+                            <input required="required"
+                                type="text"
+                                name="name"
+                                id="name"
                                 class="form-control input-sm"
                                 placeholder="Enter Shop Name">
                         </div>
@@ -127,8 +145,10 @@
                         </label>
 
                         <div class="col-8">
-                            <input required="required" type="text"
-                                name="location" id="location"
+                            <input required="required"
+                                type="text"
+                                name="location"
+                                id="location"
                                 class="form-control input-sm"
                                 placeholder="Enter Shop Location">
                         </div>
@@ -140,8 +160,10 @@
                         </label>
 
                         <div class="col-8">
-                            <select name="shop_type_id" id="shop_type_id"
-                                required class="form-control input-sm">
+                            <select name="shop_type_id"
+                                id="shop_type_id"
+                                required
+                                class="form-control input-sm">
 
                                 {% for shop_type in shop_types %}
                                 <option value="{{ shop_type.id }}">
@@ -154,7 +176,10 @@
                     </div>
 
                     {% if not new_shop_slot %}
-                    <div id="shop_limit_message" class="text-center row">
+                    <div id="shop_limit_message"
+                        class="text-center row"
+                        style="display: none;">
+
                         <small class="text-danger">
                             You have reached the maximum number of shops
                             allowed in this package. To add more shops
@@ -163,6 +188,7 @@
                                 Upgrade your Package
                             </a>
                         </small>
+
                     </div>
                     {% endif %}
 
@@ -170,18 +196,22 @@
 
                 <div class="modal-footer">
 
-                    <button type="button" class="btn btn-danger"
+                    <button type="button"
+                        class="btn btn-danger"
                         data-dismiss="modal">
                         Close
                     </button>
 
-                    <button type="submit" id="submit_shop_details"
-                        name="action" value="add"
+                    <button type="submit"
+                        id="submit_shop_details"
+                        name="action"
+                        value="add"
                         class="btn btn-success">
                         Save Shop
                     </button>
 
                 </div>
+
             </form>
         </div>
     </div>
@@ -199,7 +229,9 @@
 
             <form method="POST">
 
-                <input type="hidden" id="delete_shop_id" name="shop_id" />
+                <input type="hidden"
+                    id="delete_shop_id"
+                    name="shop_id" />
 
                 <div class="modal-header">
                     <h5 class="modal-title text-center"
@@ -211,15 +243,18 @@
                         Shop?
                     </h5>
 
-                    <button class="close" type="button"
-                        data-dismiss="modal" aria-label="Close">
+                    <button class="close"
+                        type="button"
+                        data-dismiss="modal"
+                        aria-label="Close">
                         <span aria-hidden="true">×</span>
                     </button>
                 </div>
 
                 <div style="color: black" class="modal-body">
                     "Confirm Delete" below if you want to delete
-                    <code class="text-xs" style="color: black;"
+                    <code class="text-xs"
+                        style="color: black;"
                         id="delete_shop_name_2"></code>
                     Shop from the System.
 
@@ -230,17 +265,21 @@
 
                 <div class="modal-footer">
 
-                    <button class="btn btn-primary" type="button"
+                    <button class="btn btn-primary"
+                        type="button"
                         data-dismiss="modal">
                         Cancel
                     </button>
 
-                    <button id="submit_delete_item" name="action"
-                        value="delete" class="btn btn-danger float-end">
+                    <button id="submit_delete_item"
+                        name="action"
+                        value="delete"
+                        class="btn btn-danger float-end">
                         Confirm Delete
                     </button>
 
                 </div>
+
             </form>
         </div>
     </div>
@@ -264,13 +303,19 @@
 
         $("#submit_shop_details").val('add');
 
-        // Apply package restriction only when adding a new shop
         {% if not new_shop_slot %}
-        $("#submit_shop_details").prop('disabled', true);
-        {% else %}
-        $("#submit_shop_details").prop('disabled', false);
-        {% endif %}
 
+        // Package limit reached
+        $("#submit_shop_details").prop('disabled', true);
+        $("#shop_limit_message").show();
+
+        {% else %}
+
+        // Slots available
+        $("#submit_shop_details").prop('disabled', false);
+        $("#shop_limit_message").hide();
+
+        {% endif %}
     }
 
 
@@ -282,14 +327,17 @@
 
         $('#name').val($('#name_' + id).val());
 
-        $('#location').val($('#location_' + id).html());
+        $('#location').val($('#location_' + id).html().trim());
 
         $('#shop_type_id').val($('#shop_type_id_' + id).val());
 
         $('#submit_shop_details').val('update');
 
-        // Editing an existing shop is always allowed
+        // Editing is always allowed regardless of package limit
         $("#submit_shop_details").prop('disabled', false);
+
+        // Hide package upgrade message when editing
+        $("#shop_limit_message").hide();
 
     }
 
@@ -303,6 +351,13 @@
         $('#delete_shop_name_2').html(name + ' - ' + location);
 
     }
+
+    // Reset modal when closed
+    $('#newModal').on('hidden.bs.modal', function () {
+
+        $("#shop_limit_message").hide();
+
+    });
 
 </script>
 
