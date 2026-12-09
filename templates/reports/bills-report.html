@@ -74,6 +74,13 @@
                 </td>          
                 <td class="text-right">{{ helper.format_number_with_commas(helper.format_number(bill.total)) }}
 </td>
+                <td>
+                    {% for date in bill.date_paid %}
+                        {{ date }} 
+                        {% if not loop.last %} <br /> 
+                        {% endif %}
+                    {% endfor %}
+                </td>
                 <td class="text-right text-warning">{{ helper.format_number_with_commas(helper.format_number(bill.cash))
                     }}</td>
                 <td class="text-right text-success">{{
