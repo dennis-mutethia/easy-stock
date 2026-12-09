@@ -40,18 +40,14 @@
     <table class="table-bordered table-striped">
         <thead>
             <tr>
-                <th class="text-center" rowspan="2" style="font-size: x-small;">DATE</th>
-                <th class="text-center" rowspan="2" style="font-size: x-small;">CUSTOMER<br />
+                <th class="text-center">DATE</th>
+                <th class="text-center">CUSTOMER<br />
 <sup>[Sold By]</sup>
 </th>
-<th class="text-center" rowspan="2" style="font-size: x-small;">BILL</th>
-                <th class="text-center" rowspan="2" style="font-size: x-small;">PAID ON</th>
-                <th class="text-center" colspan="2" style="font-size: x-small;">PAID</th>
-                <th class="text-center" rowspan="2" style="font-size: x-small;">BAL</th>
-            </tr>
-            <tr>
-                <th class="text-center" style="font-size: x-small;">CASH</th>
-                <th class="text-center" style="font-size: x-small;">MPESA</th>
+                <th class="text-center">BILL</th>
+                <th class="text-center">PAID ON</th>
+                <th class="text-center">PAID</th>
+                <th class="text-center">BAL</th>
             </tr>
         </thead>
         <tbody>
@@ -96,12 +92,9 @@
 {% endif %}
                 </td>
                 
-                <td class="text-right text-warning">{{ helper.format_number_with_commas(helper.format_number(bill.cash))
+                <td class="text-right text-success">{{ helper.format_number_with_commas(helper.format_number(bill.cash+bill.mpesa))
                     }}</td>
-                <td class="text-right text-success">{{
-                    helper.format_number_with_commas(helper.format_number(bill.mpesa)) }}</td>
-                <td class="text-right text-danger">{{
-                    helper.format_number_with_commas(helper.format_number(bill.total-bill.paid)) if bill.total >
+                <td class="text-right text-danger">{{ helper.format_number_with_commas(helper.format_number(bill.total-bill.paid)) if bill.total >
                     bill.paid else '' }}
 </td>
                 
