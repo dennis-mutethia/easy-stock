@@ -114,10 +114,8 @@
                     {% endif %}
                 </th>
                 
-                <th class="text-right text-warning"><b><u>{{
-                            helper.format_number_with_commas(helper.format_number(cash_total)) }}</u></b></th>
                 <th class="text-right text-success"><b><u>{{
-                            helper.format_number_with_commas(helper.format_number(mpesa_total)) }}</u></b></th>
+                            helper.format_number_with_commas(helper.format_number(cash_total+mpesa_total)) }}</u></b></th>
                 <th class="text-right text-danger"><b><u>{{
                             helper.format_number_with_commas(helper.format_number(grand_total - grand_paid)) }}</u></b>
                 </th>
