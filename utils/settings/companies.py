@@ -7,7 +7,7 @@ from utils.settings.company_shops import CompanyShops
 from utils.settings.my_shops import MyShops
 
 class Company():
-    def __init__(self, id, name, phone, created_at, license_id, license_key, expires_at, package, validity):
+    def __init__(self, id, name, phone, created_at, license_id, license_key, expires_at, package, validity, color):
         self.id = id
         self.name = name
         self.phone = phone
@@ -17,6 +17,7 @@ class Company():
         self.expires_at = expires_at
         self.package = package
         self.validity = validity
+        self.color = color
         
 class Companies():
     def __init__(self, db): 
@@ -35,7 +36,8 @@ class Companies():
                l.key, 
                DATE(l.expires_at), 
                p.name as package,
-              EXTRACT(DAY FROM (l.expires_at - CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi')) as validity
+              EXTRACT(DAY FROM (l.expires_at - CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi')) as validity,
+               p.color
             FROM companies c
             LEFT JOIN users u ON u.id = c.created_by
             JOIN licenses l ON l.id = c.license_id
@@ -48,7 +50,7 @@ class Companies():
             data = cursor.fetchall()
             companies = []
             for datum in data:   
-                companies.append(Company(datum[0], datum[1], datum[2], datum[3], datum[4], datum[5], datum[6], datum[7], datum[8]))
+                companies.append(Company(datum[0], datum[1], datum[2], datum[3], datum[4], datum[5], datum[6], datum[7], datum[8], datum[9]))
 
             return companies 
        
