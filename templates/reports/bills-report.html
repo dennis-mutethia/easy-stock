@@ -53,9 +53,8 @@
 <sup>[Sold By]</sup>
 </th>
                 <th class="text-center">TOTAL</th>
-                <th class="text-center">PAID<br />
-<sup style="color: black">[Paid On]</sup>
-</th>
+                <th class="text-center">PAID ON</th>
+                <th class="text-center">PAID</th>
                 <th class="text-center">BAL</th>
             </tr>
         </thead>
@@ -71,15 +70,14 @@
                 </td>          
                 <td class="text-right">{{ helper.format_number_with_commas(helper.format_number(bill.total)) }}
 </td>
-                
-                <td class="text-right text-success">{{ helper.format_number_with_commas(helper.format_number(bill.cash+bill.mpesa)) }} <br />
-                    <sup>
-                        {% for date in bill.date_paid %}
+                <td>
+                    {% for date in bill.date_paid %}
                         {{ date }} 
                         {% if not loop.last %} <br /> 
                         {% endif %}
-                        {% endfor %}
-                    </sup>
+                    {% endfor %}
+                </td>       
+                <td class="text-right text-success">{{ helper.format_number_with_commas(helper.format_number(bill.cash+bill.mpesa)) }} <br />
                 </td>
                 <td class="text-right text-danger">{{
                     helper.format_number_with_commas(helper.format_number(bill.total-bill.paid)) if bill.total >
