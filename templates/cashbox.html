@@ -141,7 +141,7 @@
                         <label class="col-3 text-end control-label col-form-label">Cashier:</label>
                         <div class="col-9">
                             <select name="cashier_id" id="cashier_id" required="required" class="form-control input-sm">
-                                <option value="">Select Cashier</option>
+                                <option value="">Select Cashier @ Counter</option>
                                 {% for c in cashiers %}
                                 <option value="{{ c[0] }}" {{ 'selected' if today and today.cashier_id == c[0] }}>{{ c[1] }}</option>
                                 {% endfor %}
