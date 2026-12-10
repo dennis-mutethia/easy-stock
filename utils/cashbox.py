@@ -450,6 +450,15 @@ class CashBox():
                 max_date
             )
 
+        # Cashier filter for the monthly table (kept in the query
+        # string, so it also survives the POST from the update modal).
+        selected_cashier = request.args.get("cashier_id")
+        selected_cashier = (
+            int(selected_cashier)
+            if selected_cashier and selected_cashier.isdigit()
+            else None
+        )
+
         data = self.fetch(report_date)
 
         # Date-keyed dictionary for O(1) lookup.
@@ -459,6 +468,14 @@ class CashBox():
         }
 
         today = data_by_date.get(report_date)
+
+        # The top summary always uses the full data above; only the
+        # monthly table is narrowed down by the cashier filter.
+        table_data = (
+            [c for c in data if c.cashier_id == selected_cashier]
+            if selected_cashier
+            else data
+        )
 
         total_expected = 0
         total_received = 0
@@ -493,9 +510,11 @@ class CashBox():
 
             menu="cashbox",
 
-            data=data,
+            data=table_data,
 
             today=today,
+
+            selected_cashier=selected_cashier,
 
             cashiers=self.get_cashiers(),
 
