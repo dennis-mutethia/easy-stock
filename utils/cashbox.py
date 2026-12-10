@@ -1,4 +1,3 @@
-
 import pytz
 
 from datetime import datetime, timedelta
@@ -20,7 +19,9 @@ class Cash():
         total_expenses,
         total_points_redeemed,
         cash,
-        mpesa
+        mpesa,
+        cashier_id=None,
+        cashier_name=None
     ):
         self.date = date
         self.total_sales = total_sales
@@ -30,12 +31,36 @@ class Cash():
         self.total_points_redeemed = total_points_redeemed
         self.cash = cash
         self.mpesa = mpesa
+        self.cashier_id = cashier_id
+        self.cashier_name = cashier_name
 
 
 class CashBox():
 
     def __init__(self, db):
         self.db = db
+
+    def get_cashiers(self):
+        """
+        Return (id, name) of users for the current shop,
+        used to populate the cashier dropdown.
+        """
+
+        self.db.ensure_connection()
+
+        with self.db.conn.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT id, name
+                FROM users
+                WHERE shop_id = %s
+                ORDER BY name
+                """,
+                (current_user.shop.id,)
+            )
+
+            return cursor.fetchall()
 
     def fetch(self, report_date):
         """
@@ -223,16 +248,15 @@ class CashBox():
 
                 SELECT
                     date,
-                    SUM(cash) AS cash,
-                    SUM(mpesa) AS mpesa
+                    cash,
+                    mpesa,
+                    cashier_id
 
                 FROM cashbox
 
                 WHERE shop_id = %s
                   AND date >= %s
                   AND date < %s
-
-                GROUP BY date
             )
 
             SELECT
@@ -244,7 +268,9 @@ class CashBox():
                 COALESCE(exp.total_expenses, 0),
                 COALESCE(points_redeemed.total_points_redeemed, 0),
                 COALESCE(received.cash, 0),
-                COALESCE(received.mpesa, 0)
+                COALESCE(received.mpesa, 0),
+                received.cashier_id,
+                u.name
 
             FROM totals
 
@@ -262,6 +288,9 @@ class CashBox():
 
             LEFT JOIN received
                 ON received.date = totals.stock_date
+
+            LEFT JOIN users u
+                ON u.id = received.cashier_id
 
             ORDER BY totals.stock_date
         """
@@ -309,12 +338,14 @@ class CashBox():
                 row[4],
                 row[5],
                 row[6],
-                row[7]
+                row[7],
+                row[8],
+                row[9]
             )
             for row in rows
         ]
 
-    def update(self, report_date, cash, mpesa):
+    def update(self, report_date, cash, mpesa, cashier_id):
         """
         Insert or update the cashbox record for a shop and date.
         """
@@ -327,11 +358,13 @@ class CashBox():
                 cash,
                 mpesa,
                 shop_id,
+                cashier_id,
                 created_at,
                 created_by
             )
 
             VALUES (
+                %s,
                 %s,
                 %s,
                 %s,
@@ -345,6 +378,7 @@ class CashBox():
             DO UPDATE SET
                 cash = EXCLUDED.cash,
                 mpesa = EXCLUDED.mpesa,
+                cashier_id = EXCLUDED.cashier_id,
 
                 updated_at = CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi',
                 updated_by = %s
@@ -357,6 +391,7 @@ class CashBox():
             cash,
             mpesa,
             current_user.shop.id,
+            cashier_id,
             current_user.id,
             current_user.id
         )
@@ -398,10 +433,14 @@ class CashBox():
 
             report_date = request.form["report_date"]
 
+            cashier_id = request.form.get("cashier_id")
+            cashier_id = int(cashier_id) if cashier_id else None
+
             self.update(
                 report_date,
                 request.form["cash"],
-                request.form["mpesa"]
+                request.form["mpesa"],
+                cashier_id
             )
 
         elif request.method == "GET":
@@ -457,6 +496,8 @@ class CashBox():
             data=data,
 
             today=today,
+
+            cashiers=self.get_cashiers(),
 
             total_expected=total_expected,
 
