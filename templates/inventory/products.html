@@ -28,7 +28,7 @@
     <form id="bulk-delete-form" method="POST" action="{{ request.full_path }}">
 
         <div class="row mb-2">
-            <div class="col-12 text-end">
+            <div class="col-6">
                 <button type="submit"
                     id="bulk-delete-button"
                     name="action"
@@ -39,6 +39,16 @@
                     <i class="mdi mdi-delete"></i>
                     DELETE SELECTED (<span id="selected-count">0</span>)
                 </button>
+            </div>
+            <div class="col-6 text-end">
+                <a href="#"
+                        class="btn btn-xs btn-primary btn-flat"
+                        style="font-weight: bold;"
+                        onclick="addNewProduct()"
+                        data-toggle="modal"
+                        data-target="#newModal">
+                        ADD NEW PRODUCT
+                 </a>
             </div>
         </div>
     {% endif %}
@@ -105,15 +115,7 @@
 
                 {% if current_user.user_level.id in [0, 1, 2] %}
                 <th class="text-center" colspan="2">
-                    <a href="#"
-                        class="btn btn-xs btn-primary btn-flat"
-                        style="width: 100%; font-weight: bold;"
-                        onclick="addNewProduct()"
-                        data-toggle="modal"
-                        data-target="#newModal">
-                        ADD NEW
-                        <br />PRODUCT
-                    </a>
+                    ACTIONS
                 </th>
                 {% endif %}
             </tr>
