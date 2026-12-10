@@ -33,7 +33,7 @@
                     id="bulk-delete-button"
                     name="action"
                     value="delete_checked"
-                    class="btn btn-sm btn-danger"
+                    class="btn btn-xs btn-danger"
                     disabled
                     onclick="return confirmBulkDelete()">
                     <i class="mdi mdi-delete"></i>
@@ -132,9 +132,9 @@
                 </td>
                 {% endif %}
 
-                <td>{{ product.name }}</td>
+                <td style="color: black">{{ product.name }}</td>
 
-                <td><sub>{{ product.category_name }}</sub></td>
+                <td><sub style="color: gray">{{ product.category_name }}</sub></td>
 
                 {% if current_user.user_level.id in [0, 1, 2] %}
                 <td class="text-center">
