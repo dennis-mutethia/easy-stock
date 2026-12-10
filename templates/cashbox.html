@@ -57,15 +57,15 @@
         <div class="col-3 text-float-end">
             <form id="cashier-filter-frm" method="GET" class="row mb-2">
         <input type="hidden" name="report_date" value="{{ report_date }}" />
-        <label class="col-4 text-end control-label col-form-label">Filter By Cashier:</label>
-        <div class="col-8">
+        
+        
             <select name="cashier_id" class="form-control input-sm" onchange="this.form.submit()">
                 <option value="">All Cashiers</option>
                 {% for c in cashiers %}
                 <option value="{{ c[0] }}" {{ 'selected' if selected_cashier == c[0] }}>{{ c[1] }}</option>
                 {% endfor %}
             </select>
-             </div>
+             
             </form>
        </div>  
    </div>
