@@ -286,14 +286,15 @@ CREATE TABLE IF NOT EXISTS redemptions (
 );
 
 
+
 -- =========================================================
 -- EASYSTOCK V3: AUTOMATIC DATABASE SYNC VERSIONING
 -- =========================================================
 
--- 1. Recreate the empty sync metadata table
-DROP TABLE IF EXISTS public.sync_metadata;
+-- 1. Create sync metadata table if it doesn't exist
+--    Preserve existing sync versions when rerunning.
 
-CREATE TABLE public.sync_metadata (
+CREATE TABLE IF NOT EXISTS public.sync_metadata (
     shop_id INTEGER NOT NULL,
     table_name TEXT NOT NULL,
     version BIGINT NOT NULL DEFAULT 0,
@@ -304,6 +305,7 @@ CREATE TABLE public.sync_metadata (
 
 
 -- 2. Create one reusable statement-level trigger function
+
 CREATE OR REPLACE FUNCTION public.bump_sync_metadata()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -320,9 +322,12 @@ BEGIN
         EXECUTE format(
             'INSERT INTO public.sync_metadata
                 (shop_id, table_name, version, updated_at)
-             SELECT DISTINCT shop_id, %L, 1, clock_timestamp()
-             FROM %I
-             WHERE shop_id IS NOT NULL
+             SELECT affected.shop_id, %L, 1, clock_timestamp()
+             FROM (
+                SELECT DISTINCT shop_id
+                FROM %I
+                WHERE shop_id IS NOT NULL
+             ) AS affected
              ON CONFLICT (shop_id, table_name)
              DO UPDATE SET
                 version = public.sync_metadata.version + 1,
@@ -330,6 +335,7 @@ BEGIN
             source_table,
             TG_ARGV[0]
         );
+
 
     -- DELETE: collect affected shops from OLD TABLE
     ELSIF TG_OP = 'DELETE' THEN
@@ -337,9 +343,12 @@ BEGIN
         EXECUTE format(
             'INSERT INTO public.sync_metadata
                 (shop_id, table_name, version, updated_at)
-             SELECT DISTINCT shop_id, %L, 1, clock_timestamp()
-             FROM %I
-             WHERE shop_id IS NOT NULL
+             SELECT affected.shop_id, %L, 1, clock_timestamp()
+             FROM (
+                SELECT DISTINCT shop_id
+                FROM %I
+                WHERE shop_id IS NOT NULL
+             ) AS affected
              ON CONFLICT (shop_id, table_name)
              DO UPDATE SET
                 version = public.sync_metadata.version + 1,
@@ -348,13 +357,14 @@ BEGIN
             TG_ARGV[0]
         );
 
+
     -- UPDATE: collect shops from both OLD and NEW TABLE
     ELSIF TG_OP = 'UPDATE' THEN
 
         EXECUTE format(
             'INSERT INTO public.sync_metadata
                 (shop_id, table_name, version, updated_at)
-             SELECT DISTINCT affected.shop_id, %L, 1, clock_timestamp()
+             SELECT affected.shop_id, %L, 1, clock_timestamp()
              FROM (
                 SELECT shop_id FROM %I
                 UNION
@@ -373,6 +383,7 @@ BEGIN
     END IF;
 
     RETURN NULL;
+
 END;
 $$;
 
@@ -398,6 +409,7 @@ BEGIN
     LOOP
 
         -- Remove existing triggers if rerunning this script
+
         EXECUTE format(
             'DROP TRIGGER IF EXISTS sync_insert ON public.%I',
             tbl.table_name
@@ -415,6 +427,7 @@ BEGIN
 
 
         -- INSERT trigger
+
         EXECUTE format(
             'CREATE TRIGGER sync_insert
              AFTER INSERT ON public.%I
@@ -426,6 +439,7 @@ BEGIN
 
 
         -- UPDATE trigger
+
         EXECUTE format(
             'CREATE TRIGGER sync_update
              AFTER UPDATE ON public.%I
@@ -440,6 +454,7 @@ BEGIN
 
 
         -- DELETE trigger
+
         EXECUTE format(
             'CREATE TRIGGER sync_delete
              AFTER DELETE ON public.%I
@@ -456,6 +471,5 @@ $$;
 
 
 -- =========================================================
--- END
+-- END: EASYSTOCK V3 SYNC VERSIONING
 -- =========================================================
-
