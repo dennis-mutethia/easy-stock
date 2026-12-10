@@ -49,26 +49,22 @@
 </div>
 
 <div class="container-fluid card table-responsive">
-
-    <div class="row">
-        <div class="col-9">
-            <h5 class="text-white text-center"><u>Monthly Trend</u></h5>
-        </div>
-        <div class="col-3 text-float-end">
             <form id="cashier-filter-frm" method="GET" class="row mb-2">
         <input type="hidden" name="report_date" value="{{ report_date }}" />
-        
-        
+<div class="col-9">
+            <h5 class="text-white text-center"><u>Monthly Trend</u></h5>
+        </div>
+<div class="col-3 text-float-end">
             <select name="cashier_id" class="form-control input-sm" onchange="this.form.submit()">
                 <option value="">All Cashiers</option>
                 {% for c in cashiers %}
                 <option value="{{ c[0] }}" {{ 'selected' if selected_cashier == c[0] }}>{{ c[1] }}</option>
                 {% endfor %}
             </select>
+</div>
              
             </form>
-       </div>  
-   </div>
+       
 
     <table class="table-bordered table-striped"> 
         <style>
