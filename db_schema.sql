@@ -232,6 +232,7 @@ CREATE TABLE IF NOT EXISTS cashbox (
   cash DOUBLE PRECISION,
   mpesa DOUBLE PRECISION,
   shop_id INT,
+  cashier_id INT DEFAULT NULL,
   created_at TIMESTAMP,
   created_by INT,
   updated_at TIMESTAMP,
