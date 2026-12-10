@@ -6,6 +6,7 @@
 <!-- ============================================================== -->
 <div class="container-fluid card">
     <form id="filter-frm" method="GET" class="row">        
+        <input type="hidden" name="cashier_id" value="{{ selected_cashier or '' }}" />
         <div class="col-6">
             <input class="text-center" onchange="applyFilter()" style="height: 25px" type="date" id="report_date" name="report_date"
                 required="required" value="{{ report_date }}" max="{{ max_date }}" {{ 'disabled' if current_user.user_level.id not in [0, 1, 2]  }} />
@@ -49,7 +50,20 @@
 
 <div class="container-fluid card table-responsive">
 
-    <h5 class="text-white text-center"><u>This Month Trend</u></h5>
+    <h5 class="text-white text-center"><u>Monthly Trend</u></h5>
+
+    <form id="cashier-filter-frm" method="GET" class="row mb-2">
+        <input type="hidden" name="report_date" value="{{ report_date }}" />
+        <label class="col-4 text-end control-label col-form-label">Filter By Cashier:</label>
+        <div class="col-8">
+            <select name="cashier_id" class="form-control input-sm" onchange="this.form.submit()">
+                <option value="">All Cashiers</option>
+                {% for c in cashiers %}
+                <option value="{{ c[0] }}" {{ 'selected' if selected_cashier == c[0] }}>{{ c[1] }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
 
     <table class="table-bordered table-striped"> 
         <style>
@@ -71,7 +85,6 @@
             {% for datum in data %}
 
             {% set total_expected = datum.total_sales + datum.paid_bills - datum.new_bills - datum.total_expenses - datum.total_points_redeemed %}
-
             {% set total_received =datum.cash + datum.mpesa %}
             {% set ns.total_expected = ns.total_expected + total_expected %}    
             {% set ns.total_received = ns.total_received + total_received %}   
