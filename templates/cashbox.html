@@ -48,7 +48,7 @@
 </div>
 
 <div class="container-fluid card table-responsive">
-    
+
     <h5 class="text-white text-center"><u>This Month Trend</u></h5>
 
     <table class="table-bordered table-striped"> 
@@ -60,6 +60,7 @@
         <thead>
             <tr>
                 <th class="text-center">DATE</th>
+                <th class="text-center">CASHIER</th>
                 <th class="text-center">EXPECTED AMOUNT</th>
                 <th class="text-center">TOTAL RECEIVED</th>
                 <th class="text-center" colspan="2">DIFFERENCE</th>
@@ -78,6 +79,7 @@
 
             <tr>
                 <td>{{ datum.date }}</td>
+                <td class="text-center">{{ datum.cashier_name or '-' }}</td>
                 <td class="text-center">{{ helper.format_number_with_commas(total_expected) }}</td>
                 <td class="text-center">{{ helper.format_number_with_commas(total_received) }}</td>
                 <td class="text-center">{{ helper.format_number_with_commas(diff) }}</td>
@@ -94,6 +96,7 @@
         <tfoot>
             <tr>
                 <th class="text-center">TOTALS</th>
+                <th></th>
                 <th class="text-center">{{ helper.format_number_with_commas(ns.total_expected)}}</th>
                 <th class="text-center">{{ helper.format_number_with_commas(ns.total_received)}}</th>
                 <th class="text-center">{{ helper.format_number_with_commas(ns.total_diff)}}</th>
@@ -108,7 +111,7 @@
         </tfoot>
     </table><br />
 
-    
+
 <div class="modal fade" id="newModal" tabindex="-1" role="dialog" aria-labelledby="newModalLabel" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
@@ -119,6 +122,17 @@
                     <button type="button" class="close" data-dismiss="modal">&times;</button>
                 </div>
                 <div class="modal-body">
+                    <div class="form-group row">
+                        <label class="col-3 text-end control-label col-form-label">Cashier:</label>
+                        <div class="col-9">
+                            <select name="cashier_id" id="cashier_id" required="required" class="form-control input-sm">
+                                <option value="">Select Cashier</option>
+                                {% for c in cashiers %}
+                                <option value="{{ c[0] }}" {{ 'selected' if today and today.cashier_id == c[0] }}>{{ c[1] }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
                     <div class="form-group row">                        
                         <label class="col-3 text-end control-label col-form-label">Cash:</label>
                         <div class="col-9">
