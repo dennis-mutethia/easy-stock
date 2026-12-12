@@ -20,6 +20,7 @@ CREATED ON
             <tr> 
                 <td>
 {{ company.name }} <br />
+                    {% if company.agent_code %}<sub style="color: #0b7a75;"><i class="mdi mdi-account-star"></i> {{ company.agent_name }} ({{ company.agent_code }})</sub><br />{% endif %}
                     <sup class="float-right"><a href="#" data-toggle="modal" data-target="#shopsModal" onclick="fetchShops({{ company.id }});">
                         <i class="mdi mdi-eye" style="color: orange;" title="View Shops">shops</i>
                     </a></sup>
@@ -36,7 +37,7 @@ CREATED ON
                     </a>
                 </td>
 <td class="text-center">                    
-                    <a href="#" data-toggle="modal" data-target="#editModal" onclick="editCompany({{ company.id }}, '{{ company.name }}');">
+                    <a href="#" data-toggle="modal" data-target="#editModal" onclick="editCompany({{ company.id }}, '{{ company.name }}', '{{ company.agent_code or '' }}');">
                         <i class="mdi mdi-border-color" title="Edit {{ company.name }}"></i>
                     </a>
                 </td>
@@ -77,6 +78,21 @@ CREATED ON
                             </select>
                         </div>
                     </div>
+                    <div class="form-group row">
+                        <label class="col-4 text-end control-label col-form-label">M-PESA Code:</label>
+                        <div class="col-8">
+                            <input type="text" name="payment_ref" class="form-control input-xs" maxlength="30"
+                                   placeholder="e.g. UCB1A2B3C4 (optional)" autocapitalize="characters" style="text-transform: uppercase;" />
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-12">
+                            <label style="color: black; font-weight: normal;">
+                                <input type="checkbox" name="record_payment" value="1" checked />
+                                Payment received (credits the referral agent, if any). Untick for a free renewal.
+                            </label>
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-danger" data-dismiss="modal">Close</button>
@@ -104,6 +120,14 @@ CREATED ON
                         <div class="col-9">
                             <input required="required" type="text" name="name" id="editable_company_name" 
                                    class="form-control input-sm" placeholder="Enter New Company Name">
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <label class="col-3 text-end control-label col-form-label">Agent:</label>
+                        <div class="col-9">
+                            <input type="text" name="referral_code" id="editable_referral_code" maxlength="20"
+                                   class="form-control input-sm" placeholder="Referral code (optional)"
+                                   autocapitalize="characters" style="text-transform: uppercase;">
                         </div>
                     </div>
                 </div>
@@ -163,15 +187,19 @@ CREATED ON
     {% if toastr_message %}
     toastr.success('{{ toastr_message }}');
     {% endif %}
+    {% if toastr_error %}
+    toastr.error('{{ toastr_error }}');
+    {% endif %}
 
     function renewLicense(id, name) {
         $('#license_id').val(id);
         $('#renew_company_name').html(name);
     }
 
-    function editCompany(id, name) {
+    function editCompany(id, name, agentCode) {
         $('#editable_company_id').val(id);
         $('#editable_company_name').val(name);
+        $('#editable_referral_code').val(agentCode || '');
         $('#edit_company_name').html(name);
     }
 

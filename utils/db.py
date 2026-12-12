@@ -226,6 +226,83 @@ class Db():
                 print(f"Error loading products: {e}")
             
 
+    # ------------------------------------------------------------------
+    # Agents / referral programme (tables live in the shared DB, created by
+    # the EasyStockAgents repo: sql/agents_schema.sql)
+    # ------------------------------------------------------------------
+    @staticmethod
+    def clean_referral_code(code):
+        """Referral codes are stored upper case."""
+        return (code or '').strip().upper()
+
+    def get_agent_by_code(self, code):
+        """Returns (id, name, referral_code) of the ACTIVE agent owning the code, else None.
+        Compares UPPER() on both sides so it works whatever case the agent code was stored in."""
+        code = self.clean_referral_code(code)
+        if not code:
+            return None
+        try:
+            return self._fetch_one(
+                "SELECT id, name, referral_code FROM agents WHERE UPPER(referral_code) = %s AND status = 'ACTIVE'",
+                (code,)
+            )
+        except Exception as e:
+            print(f"get_agent_by_code error: {e}")
+            return None
+
+    def attach_referral(self, company_id, code):
+        """Link a NEW company to the agent who referred it (first referral wins)."""
+        agent = self.get_agent_by_code(code)
+        if not agent:
+            return None
+        try:
+            return self._execute_write(
+                """
+                INSERT INTO agent_referrals (agent_id, company_id, referral_code)
+                VALUES (%s, %s, %s)
+                ON CONFLICT (company_id) DO NOTHING
+                RETURNING id
+                """,
+                (agent[0], company_id, agent[2])
+            )
+        except Exception as e:
+            print(f"attach_referral error: {e}")
+            return None
+
+    def set_company_referral(self, company_id, code):
+        """Admin: set or change the agent a company is credited to. Returns the agent row or None."""
+        agent = self.get_agent_by_code(code)
+        if not agent:
+            return None
+        self._execute_write(
+            """
+            INSERT INTO agent_referrals (agent_id, company_id, referral_code)
+            VALUES (%s, %s, %s)
+            ON CONFLICT (company_id)
+            DO UPDATE SET agent_id = EXCLUDED.agent_id, referral_code = EXCLUDED.referral_code
+            RETURNING id
+            """,
+            (agent[0], company_id, agent[2])
+        )
+        return agent
+
+    def get_company_id_by_license(self, license_id):
+        row = self._fetch_one("SELECT id FROM companies WHERE license_id = %s", (license_id,))
+        return row[0] if row else None
+
+    def record_subscription_payment(self, company_id, license_id, package_id, amount, reference):
+        """One row per paid subscription. A database trigger turns it into the agent's commission.
+        A repeated reference is ignored, so the same payment can never pay an agent twice."""
+        return self._execute_write(
+            """
+            INSERT INTO subscription_payments (company_id, license_id, package_id, amount, reference)
+            VALUES (%s, %s, %s, %s, %s)
+            ON CONFLICT (reference) DO NOTHING
+            RETURNING id
+            """,
+            (company_id, license_id, package_id, amount, reference)
+        )
+
     def create_current_month_partition(self):
         self.ensure_connection()
         nairobi = pytz.timezone("Africa/Nairobi")
