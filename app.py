@@ -2,8 +2,8 @@ import os
 from dotenv import load_dotenv
 from datetime import datetime, timezone, timedelta
 from functools import wraps
-from flask import Flask, make_response, redirect, render_template, url_for, send_from_directory
-from flask_login import LoginManager, logout_user, login_required
+from flask import Flask, jsonify, make_response, redirect, render_template, request, url_for, send_from_directory
+from flask_login import LoginManager, current_user, logout_user, login_required
 from flask_jwt_extended import JWTManager, create_access_token, get_jwt, get_jwt_identity, set_access_cookies, unset_jwt_cookies
 
 from utils.account_profile import AccountProfile
@@ -93,6 +93,23 @@ def index():
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     return Login(db)()
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+    return Login(db).register_page()
+
+@app.route('/r/<code>')
+def referral_landing(code):
+    # Agent referral link: app.easystock.co.ke/r/<CODE> -> registration page with the code filled in
+    return redirect(url_for('register', ref=db.clean_referral_code(code)[:20]))
+
+@app.route('/api/referral-check')
+def referral_check():
+    # Lets the registration form confirm a code while typing. Only the agent's first name is shared.
+    agent = db.get_agent_by_code(request.args.get('code', ''))
+    return jsonify({'valid': bool(agent), 'agent': agent[1].split()[0].title() if agent else None})
 
 @app.route('/logout')
 @login_required
