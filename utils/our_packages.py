@@ -55,6 +55,7 @@ class OurPackages():
 
             if status == 'success':
                 self.db.update_license(license_id, package_id)
+                self.record_payment(license_id, package_id, amount, reference)
                 return True
             elif status == 'failed':
                 return False
@@ -63,13 +64,27 @@ class OurPackages():
         print(f"Payment timed out after {MAX_POLL_ATTEMPTS} attempts: {reference}")
         return False
           
+    def record_payment(self, license_id, package_id, amount, reference):
+        """Log the subscription so the referring agent (if any) earns commission.
+        Never lets a logging problem undo a licence the customer has already paid for."""
+        try:
+            company_id = self.db.get_company_id_by_license(license_id)
+            if company_id:
+                self.db.record_subscription_payment(company_id, license_id, package_id, amount, reference)
+        except Exception as e:
+            print(f"record_payment error: {e}")
+
     def __call__(self):    
         if request.method == 'POST' and request.form.get('action') == 'pay':
+            # Never trust the browser for money: price the package and pick the licence on the server.
+            chosen = self.db.get_package_by_id(request.form['package_id'])
+            if chosen is None or not chosen.pay or chosen.pay <= 0:
+                return jsonify({"success": False}), 200
             is_paid = self.pay(
                 request.form['phone'],
-                int(request.form['amount']),
-                request.form['license_id'],
-                request.form['package_id']
+                int(chosen.pay),
+                current_user.license.id,
+                chosen.id
             )
             return jsonify({"success": is_paid}), 200
                 
