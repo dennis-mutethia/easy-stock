@@ -257,6 +257,10 @@
 </div>
 
 <script>
+{% for category, message in get_flashed_messages(with_categories=true) %}
+    toastr.{{ 'error' if category == 'error' else 'success' }}({{ message|tojson }});
+{% endfor %}
+
     function applyFilter() {
         $("#filter-frm").submit();
     }
