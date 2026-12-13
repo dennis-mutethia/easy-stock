@@ -15,6 +15,34 @@ class Customers():
         self.db = db
 
     # fetch / fetch_by_id unchanged
+    def fetch(self):
+        self.db.ensure_connection()
+        with self.db.conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id, name, phone
+                FROM customers
+                WHERE shop_id = %s
+                ORDER BY name
+                """,
+                (current_user.shop.id,)
+            )
+            return [Customer(*row) for row in cursor.fetchall()]
+
+    def fetch_by_id(self, id):
+        self.db.ensure_connection()
+        with self.db.conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id, name, phone
+                FROM customers
+                WHERE id = %s AND shop_id = %s
+                """,
+                (id, current_user.shop.id)
+            )
+            row = cursor.fetchone()
+            return Customer(*row) if row else None
+
 
     def add(self, name, phone):
         self.db.ensure_connection()
