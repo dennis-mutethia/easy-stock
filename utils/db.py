@@ -45,7 +45,7 @@ class Db():
                 pass
             self._connect()
 
-'''
+    '''
 class Db():
     def __init__(self):
         self.database_url = os.getenv('DATABASE_URL')
@@ -72,7 +72,7 @@ class Db():
 
             self.conn = psycopg2.connect(self.database_url)
             self.conn.autocommit = True
-'''
+    '''
         
     def _execute_write(self, query, params):
         """DRY helper for INSERT/UPDATE that commits and returns the first column of the first row."""
