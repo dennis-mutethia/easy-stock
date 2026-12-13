@@ -45,34 +45,6 @@ class Db():
                 pass
             self._connect()
 
-    '''
-class Db():
-    def __init__(self):
-        self.database_url = os.getenv('DATABASE_URL')
-        self.conn = None
-        self.ensure_connection()
-        
-    def ensure_connection(self):
-        # Create a new connection if none exists or it has been closed
-        if self.conn is None or self.conn.closed:
-            self.conn = psycopg2.connect(self.database_url)
-            self.conn.autocommit = True
-            return
-
-        # Verify the existing connection is still alive
-        try:
-            with self.conn.cursor() as cur:
-                cur.execute("SELECT 1")
-        except psycopg2.Error:
-            # Reconnect if the connection is broken
-            try:
-                self.conn.close()
-            except Exception:
-                pass
-
-            self.conn = psycopg2.connect(self.database_url)
-            self.conn.autocommit = True
-    '''
         
     def _execute_write(self, query, params):
         """DRY helper for INSERT/UPDATE that commits and returns the first column of the first row."""
