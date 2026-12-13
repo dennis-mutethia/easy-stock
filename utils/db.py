@@ -1,4 +1,4 @@
-import pytz, os, uuid, psycopg2
+import pytz, os, uuid, psycopg2, time
 from datetime import datetime, timedelta
 from dotenv import load_dotenv
 from flask_login import current_user
@@ -8,6 +8,44 @@ from utils.entities import Company, License, Package, PaymentMode, Shop
 # Load once at module level, not per instantiation
 load_dotenv()
 
+class Db():
+    # A connection that worked within this many seconds is trusted without a ping
+    PING_EVERY = 20
+
+    def __init__(self):
+        self.database_url = os.getenv('DATABASE_URL')
+        self.conn = None
+        self._last_ok = 0.0
+        self.ensure_connection()
+
+    def _connect(self):
+        self.conn = psycopg2.connect(self.database_url, connect_timeout=10)
+        self.conn.autocommit = True
+        self._last_ok = time.monotonic()
+
+    def ensure_connection(self):
+        # No connection yet, or it was closed
+        if self.conn is None or self.conn.closed:
+            self._connect()
+            return
+
+        # Checked a moment ago: skip the network round trip
+        if time.monotonic() - self._last_ok < self.PING_EVERY:
+            return
+
+        # Otherwise check once, and reconnect if it is broken
+        try:
+            with self.conn.cursor() as cur:
+                cur.execute("SELECT 1")
+            self._last_ok = time.monotonic()
+        except psycopg2.Error:
+            try:
+                self.conn.close()
+            except Exception:
+                pass
+            self._connect()
+
+'''
 class Db():
     def __init__(self):
         self.database_url = os.getenv('DATABASE_URL')
@@ -34,6 +72,7 @@ class Db():
 
             self.conn = psycopg2.connect(self.database_url)
             self.conn.autocommit = True
+'''
         
     def _execute_write(self, query, params):
         """DRY helper for INSERT/UPDATE that commits and returns the first column of the first row."""
