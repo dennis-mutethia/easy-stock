@@ -105,6 +105,10 @@
 <script>
     if ($toastr_message) toastr.success($toastr_message);
 
+   {% for category, message in get_flashed_messages(with_categories=true) %}
+    toastr.{{ 'error' if category == 'error' else 'success' }}({{ message|tojson }});
+{% endfor %}
+
     function deleteItem(id, name) {
         $("#delete_customer_id").val(id);
         $("#delete_customer_name").html(name);
