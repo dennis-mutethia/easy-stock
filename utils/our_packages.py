@@ -18,7 +18,7 @@ class OurPackages():
                 """
                 SELECT id, name, amount, description, color, validity, pay, offer
                 FROM packages
-                ORDER BY id
+                ORDER BY amount
                 """
             )
             return [Package(*row) for row in cursor.fetchall()]
