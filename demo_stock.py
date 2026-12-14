@@ -1,4 +1,6 @@
+import math
 import random
+from collections import Counter
 from datetime import datetime, timedelta, date
 
 import pytz
@@ -13,10 +15,7 @@ DEMO_USER_ID = 0  # marks rows as demo-generated (updated_by / created_by)
 
 # Mon=0 ... Sun=6: bars sell far more Fri/Sat
 DAY_FACTOR = {0: 0.8, 1: 0.8, 2: 0.9, 3: 1.0, 4: 1.5, 5: 1.7, 6: 1.2}
-
-
-def payday_factor(d: date) -> float:
-    return 1.25 if d.day >= 25 or d.day <= 2 else 1.0
+AVG_DAY_FACTOR = sum(DAY_FACTOR.values()) / 7  # keeps the weekly average on target
 
 
 class DemoBase:
@@ -47,6 +46,11 @@ class DemoBase:
 
 
 class DemoStock(DemoBase):
+    SALES_RATE = (0.01, 0.02)   # share of ALL units on hand sold per day (1-2%)
+    DELIVERY_DAYS = {0, 3}      # suppliers deliver Mon & Thu
+    COVER_TRIGGER_DAYS = 10     # reorder when less than this many days of sales left
+    COVER_TARGET_DAYS = 21      # ...and order enough for this many days
+
     FETCH_QUERY = """
         WITH products AS (
             SELECT id, name, category_id FROM products WHERE shop_id = %s
@@ -78,7 +82,7 @@ class DemoStock(DemoBase):
         UPDATE stock AS s
         SET opening = v.opening, additions = v.additions,
             updated_at = CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi',
-            updated_by = %s
+            updated_by = {user_id}
         FROM (VALUES %s) AS v(id, opening, additions)
         WHERE s.id = v.id
     """
@@ -89,46 +93,61 @@ class DemoStock(DemoBase):
             cur.execute(self.FETCH_QUERY, (shop_id, shop_id, run_date, run_date))
             return [Stock(*row) for row in cur.fetchall()]
 
-    def simulate(self, stock, shop_id, run_date, rng_day):
-        # Stable per-product traits: same product is always a fast/slow mover
-        rng_p = random.Random(f"{shop_id}:{stock.name}")
-        par = rng_p.randint(12, 60)              # shelf level the shop restocks to
-        popularity = rng_p.uniform(0.05, 0.25)   # share of par sold on an average day
+    @staticmethod
+    def popularity(shop_id, name):
+        # Stable per product, heavily skewed: most are slow movers, a few are fast
+        return 0.02 + random.Random(f"{shop_id}:{name}").random() ** 3
 
+    def allocate_sales(self, rng, run_date, avail, pop):
+        """Yesterday's sales: total = 1-2% of units on hand, spread by popularity."""
         yday = run_date - timedelta(days=1)
-        available = stock.yesterday_opening + stock.yesterday_additions
+        rate = rng.uniform(*self.SALES_RATE) * DAY_FACTOR[yday.weekday()] / AVG_DAY_FACTOR
+        target = round(sum(avail.values()) * rate)
+        ids = [i for i, a in avail.items() if a > 0]
+        if not ids or target <= 0:
+            return {}
+        picks = Counter(rng.choices(ids, weights=[pop[i] for i in ids], k=target))
+        return {i: min(n, avail[i]) for i, n in picks.items()}  # can't sell more than we have
 
-        # Yesterday's sales (this is what the stock gap between days represents)
-        mean_sold = par * popularity * DAY_FACTOR[yday.weekday()] * payday_factor(yday)
-        sold = round(rng_day.gauss(mean_sold, mean_sold * 0.35))
-        sold = max(0, min(available, sold))
-        opening = available - sold
+    def restock(self, rng, run_date, opening, expected_daily):
+        """Purchases follow sales: top up to ~3 weeks of cover when running low."""
+        if opening >= expected_daily * self.COVER_TRIGGER_DAYS:
+            return 0
+        delivery_day = run_date.weekday() in self.DELIVERY_DAYS
+        emergency = opening == 0 and rng.random() < 0.3
+        if delivery_day or emergency:
+            return max(1, math.ceil(expected_daily * self.COVER_TARGET_DAYS - opening))
+        return 0
 
-        # Restock when low, occasional small top-up otherwise
-        additions = 0
-        if opening <= par * 0.3:
-            if rng_day.random() < 0.85:
-                additions = par - opening
-        elif rng_day.random() < 0.05:
-            additions = rng_day.randint(1, max(1, par // 4))
+    def plan(self, stocks, shop_id, run_date):
+        rng = random.Random(f"{shop_id}:{run_date}")  # reruns give the same result
+        pop = {s.id: self.popularity(shop_id, s.name) for s in stocks}
+        avail = {s.id: s.yesterday_opening + s.yesterday_additions for s in stocks}
+        total = sum(avail.values())
 
-        return opening, additions
+        if total == 0:  # brand-new demo shop with no history: seed some stock
+            return [(s.id, rng.randint(8, 40), 0) for s in stocks]
+
+        sold = self.allocate_sales(rng, run_date, avail, pop)
+        expected_total = total * sum(self.SALES_RATE) / 2
+        pop_sum = sum(pop.values())
+        rows = []
+        for s in stocks:
+            opening = avail[s.id] - sold.get(s.id, 0)
+            expected = expected_total * pop[s.id] / pop_sum
+            rows.append((s.id, opening, self.restock(rng, run_date, opening, expected)))
+        return rows
 
     def run_shop(self, run_date, shop_id):
         stocks = self.fetch(run_date, shop_id)
         if not stocks:
             return
-        rng_day = random.Random(f"{shop_id}:{run_date}")  # reruns give same result
-        rows = []
-        for s in stocks:
-            opening, additions = self.simulate(s, shop_id, run_date, rng_day)
-            rows.append((s.id, opening, additions))
+        rows = self.plan(stocks, shop_id, run_date)
 
         self.db.ensure_connection()
         try:
             with self.db.conn.cursor() as cur:
-                # execute_values can't take an extra leading param, so inline the user id
-                query = self.UPDATE_QUERY.replace("updated_by = %s", f"updated_by = {int(DEMO_USER_ID)}")
+                query = self.UPDATE_QUERY.format(user_id=int(DEMO_USER_ID))
                 execute_values(cur, query, rows, page_size=500)
             self.db.conn.commit()  # one commit per shop, not per row
         except Exception:
@@ -138,25 +157,43 @@ class DemoStock(DemoBase):
 
 
 class DemoExpenses(DemoBase):
+    """Expenses are sized from the shop's real trailing gross profit, so every
+    demo shop stays believable: roughly 45% of gross profit goes to expenses."""
+
     # Table: expenses(id, date, name, amount, shop_id, created_at, created_by)
-    # Names are stored UPPERCASE, matching ExpenseService.add().
+    DEFAULT_DAILY_GP = 2500  # KES, used if a shop has no sales history yet
 
-    # (name, min, max, daily probability)
+    # (name, share of daily gross profit, probability it occurs on a given day)
     DAILY = [
-        ("TRANSPORT", 200, 800, 0.50),
-        ("ICE", 300, 1200, 0.40),
-        ("CASUAL LABOUR", 300, 1000, 0.50),
-        ("ELECTRICITY TOKENS", 500, 1500, 0.20),
-        ("CLEANING", 200, 800, 0.15),
-        ("REPAIRS", 500, 2500, 0.07),
-    ]
-    # day of month -> (name, min, max); amount is stable per shop
+        ("TRANSPORT", 0.04, 0.50),
+        ("CASUAL LABOUR", 0.05, 0.50),
+        ("ICE", 0.03, 0.40),
+        ("ELECTRICITY TOKENS", 0.03, 0.20),
+        ("CLEANING", 0.01, 0.15),
+        ("REPAIRS", 0.02, 0.07),
+    ]  # ~18% of gross profit
+    # day of month -> (name, share of 30-day gross profit, round-to)
     MONTHLY = {
-        1: ("RENT", 15000, 35000),
-        5: ("WATER BILL", 1500, 4000),
-        28: ("SALARIES", 20000, 60000),
-    }
+        1: ("RENT", 0.10, 500),
+        5: ("WATER BILL", 0.02, 50),
+        28: ("SALARIES", 0.14, 500),
+    }  # ~26% of gross profit
 
+    # Gross profit = units sold x (selling - purchase price). Units sold on a day are
+    # derived from the next day's opening, so this only needs the stock table.
+    GP_QUERY = """
+        WITH s AS (
+            SELECT DATE(stock_date) AS d,
+                   COALESCE(opening, 0) + COALESCE(additions, 0) AS available,
+                   LEAD(COALESCE(opening, 0)) OVER (PARTITION BY product_id ORDER BY stock_date) AS next_opening,
+                   selling_price, purchase_price
+            FROM stock
+            WHERE shop_id = %s AND DATE(stock_date) BETWEEN %s::date - 30 AND %s::date
+        )
+        SELECT COALESCE(SUM(GREATEST(available - next_opening, 0) * (selling_price - purchase_price)), 0),
+               COUNT(DISTINCT d)
+        FROM s WHERE next_opening IS NOT NULL
+    """
     DELETE_QUERY = """
         DELETE FROM expenses
         WHERE shop_id = %s AND DATE(date) = %s::date AND created_by = %s
@@ -168,25 +205,34 @@ class DemoExpenses(DemoBase):
 
     @staticmethod
     def _round(x, step=50):
-        return int(round(x / step) * step)
+        return max(step, int(round(x / step) * step))
 
-    def generate(self, shop_id, run_date):
+    def daily_gross_profit(self, shop_id, run_date):
+        self.db.ensure_connection()
+        with self.db.conn.cursor() as cur:
+            cur.execute(self.GP_QUERY, (shop_id, run_date, run_date))
+            gp, days = cur.fetchone()
+        return float(gp) / days if days and gp and float(gp) > 0 else self.DEFAULT_DAILY_GP
+
+    def generate(self, shop_id, run_date, daily_gp):
         rng = random.Random(f"exp:{shop_id}:{run_date}")
-        busy = DAY_FACTOR[run_date.weekday()]
+        busy = DAY_FACTOR[run_date.weekday()] / AVG_DAY_FACTOR
         out = []
-        for name, lo, hi, p in self.DAILY:
-            if rng.random() < min(0.95, p * busy):
-                out.append((name, self._round(rng.uniform(lo, hi))))
+        for name, share, prob in self.DAILY:
+            if rng.random() < prob:
+                # divide by prob so the long-run average still matches the share
+                amount = daily_gp * busy * share / prob * rng.uniform(0.6, 1.4)
+                out.append((name, self._round(amount)))
         if run_date.day in self.MONTHLY:
-            name, lo, hi = self.MONTHLY[run_date.day]
-            base = random.Random(f"monthly:{shop_id}:{name}").uniform(lo, hi)
-            out.append((name, self._round(base, 500)))
+            name, share, step = self.MONTHLY[run_date.day]
+            out.append((name, self._round(daily_gp * 30 * share, step)))
         return out
 
     def run_shop(self, run_date, shop_id):
-        now = datetime.now(NAIROBI).replace(tzinfo=None)  # Nairobi wall-clock, like your AT TIME ZONE
+        daily_gp = self.daily_gross_profit(shop_id, run_date)
+        now = datetime.now(NAIROBI).replace(tzinfo=None)  # Nairobi wall-clock time
         rows = [(run_date, name, amount, shop_id, now, DEMO_USER_ID)
-                for name, amount in self.generate(shop_id, run_date)]
+                for name, amount in self.generate(shop_id, run_date, daily_gp)]
 
         self.db.ensure_connection()
         try:
@@ -200,14 +246,14 @@ class DemoExpenses(DemoBase):
             self.db.conn.rollback()
             print(f"Error generating expenses for shop {shop_id}: {e}")
             raise
-        print(f"[expenses] shop {shop_id} {run_date}: {len(rows)} rows")
+        print(f"[expenses] shop {shop_id} {run_date}: {len(rows)} rows (daily GP ~{daily_gp:,.0f})")
 
 
 if __name__ == "__main__":
     import sys
 
-    # backfill(1) = yesterday + today. Results are deterministic, so re-running
-    # yesterday is harmless, and it heals a missed GHA run.
+    # Stock first (expenses read its sales). backfill(1) = yesterday + today: results
+    # are deterministic, so re-running yesterday is harmless and heals a missed run.
     failed = DemoStock().backfill(1) + DemoExpenses().backfill(1)
     if failed:
         sys.exit(1)  # make the GitHub Action turn red
