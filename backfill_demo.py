@@ -14,7 +14,7 @@ import io
 import sys
 from datetime import date, datetime, timedelta
 
-from demo_data import DemoStock, DemoExpenses, DEMO_SHOP_IDS, NAIROBI
+from demo_stock import DemoStock, DemoExpenses, DEMO_SHOP_IDS, NAIROBI
 
 # Creates the missing daily stock rows (zeros for now; DemoStock fills them in).
 # Prices are copied from each product's latest existing stock row.
