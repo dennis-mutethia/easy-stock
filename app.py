@@ -37,6 +37,8 @@ from utils.stock.yesterday_report import YesterdayStockReport
 from utils.webhooks import mpesa
 
 app = Flask(__name__)
+application = app
+
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 31536000  # One year in seconds
 
 # Load environment variables from .env file
