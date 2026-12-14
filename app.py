@@ -34,7 +34,7 @@ from utils.settings.my_shops import MyShops
 from utils.settings.system_users import SystemUsers
 from utils.stock.yesterday_report import YesterdayStockReport
 
-from utils import webhooks
+from utils.webhooks import mpesa
 
 app = Flask(__name__)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 31536000  # One year in seconds
@@ -297,7 +297,7 @@ def download_android():
 
 ‎@app.route('/webhooks/mpesa', methods=['POST'])
 ‎def handle_webhook_mpesa():
-‎    return webhooks.mpesa(db)
+‎    return mpesa(db)
 
 
 if __name__ == '__main__':
