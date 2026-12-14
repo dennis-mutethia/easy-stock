@@ -15,27 +15,8 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-'''
-{
-  "event": "stkpush.success",
-  "delivery_id": 12,
-  "attempt": 1,
-  "sent_at": "2026-09-24T00:31:02+03:00",
-  "data": {
-    "transaction_request_id": "TRX260924LH9GZ2DQFR",
-    "status": "success",
-    "result_code": "0",
-    "result_desc": "The service request is processed successfully.",
-    "amount": 100,
-    "reference": "INV-1001",
-    "mpesa_receipt": "TIN4ABC123",
-    "transaction_date": "2026-09-24T00:31:00+03:00"
-  },
-  "safaricom": { "Body": { "stkCallback": { "...": "exactly what Safaricom sent" } } }
-}
-'''
 
-def stock_hero(reference):
+def mpesa():
     try:
         if request.method == 'POST':
             payload = request.get_json()
@@ -48,12 +29,27 @@ def stock_hero(reference):
             status = data.get("status")    
             mpesa_receipt = data.get("mpesa_receipt", None)
             
-            db.update_transaction(
-                ref_id=transaction_id,
-                status='completed' if status=='success' else status, 
-                phone=phone,
-                confirmation_code=reference
-            )     
+            db.ensure_connection()
+            try:
+                with self.db.conn.cursor() as cursor:
+                    cursor.execute(
+                    """
+UPDATE mpesa
+SET status=%s, mpesa_receipt=%s
+WHERE transaction_request_id=%s
+                    """,
+                    (status, mpesa_receipt, transaction_request_id)
+                    )
+
+                    if status == "success":
+                        pass
+
+                    self.db.conn.commit()
+                
+            except Exception as e:
+                self.db.conn.rollback()             
+                logger.error(e)
+                raise 
 
             return jsonify({
                 'status': 'success',
@@ -64,15 +60,17 @@ def stock_hero(reference):
         elif request.method == 'GET':
             return jsonify({
                 'status': 'fail',
-                'code': 500,
+                'code': 405,
                 'message': 'Not Supported'
-            }), 500
+            }), 405
 
     except Exception as e:
         # Handle any errors
-        logger.exception(e)
+        logger.error(e)
         return jsonify({
             'status': 'error',
             'code': 500,
             'message': f'An error occurred: {str(e)}'
-        }), 501     
+        }), 500    
+
+
