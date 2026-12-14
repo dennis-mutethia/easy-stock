@@ -2,7 +2,8 @@ name: daily stock loader
 
 on:
   schedule:
-    - cron: '5 3,9,15,21 * * *'  # Every 6 hours (Kenyan time)
+    - cron: '9 0 * * *'  # Every day at midnight - 12:09 (Kenyan time)
+      timezone: "Africa/Nairobi"
 
   workflow_dispatch:
 
