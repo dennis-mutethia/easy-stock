@@ -34,10 +34,9 @@ from utils.settings.my_shops import MyShops
 from utils.settings.system_users import SystemUsers
 from utils.stock.yesterday_report import YesterdayStockReport
 
-#from utils.webhooks import mpesa
+from utils.webhooks import mpesa
 
 app = Flask(__name__)
-application = app
 
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 31536000  # One year in seconds
 
@@ -83,10 +82,6 @@ def refresh_token_if_expiring_soon(response):
 
 db = Db()
 #db.migration()
-
-def mpesa(db):
-    return jsonify({'status': 'success'}), 200
-
          
 # Callback to reload the user object
 @login_manager.user_loader
@@ -301,9 +296,9 @@ def shareAndroidApp():
 def download_android():
     return send_from_directory('static/bundles', 'EasyStock_V2.3.1.apk', as_attachment=True)
 
-‎@app.route('/webhooks/mpesa', methods=['POST'])
-‎def handle_webhook_mpesa():
-‎    return mpesa(db)
+@app.route('/webhooks/mpesa', methods=['POST'])
+def handle_webhook_mpesa():
+    return mpesa(db)
 
 
 if __name__ == '__main__':
