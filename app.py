@@ -34,6 +34,8 @@ from utils.settings.my_shops import MyShops
 from utils.settings.system_users import SystemUsers
 from utils.stock.yesterday_report import YesterdayStockReport
 
+from utils import webhooks
+
 app = Flask(__name__)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 31536000  # One year in seconds
 
@@ -292,6 +294,12 @@ def shareAndroidApp():
 @app.route('/download/android', methods=['GET'])
 def download_android():
     return send_from_directory('static/bundles', 'EasyStock_V2.3.1.apk', as_attachment=True)
+
+
+‎@app.route('/webhooks/mpesa', methods=['POST'])
+‎def handle_webhook_mpesa():
+‎    return webhooks.mpesa()
+
 
 if __name__ == '__main__':
     debug_mode = os.getenv('IS_DEBUG', False) in ['True', '1', 't']
