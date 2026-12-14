@@ -1,5 +1,6 @@
 import math
 import random
+import sys
 from collections import Counter
 from datetime import datetime, timedelta, date
 
@@ -32,7 +33,7 @@ class DemoBase:
             try:
                 self.run_shop(run_date, shop_id)
             except Exception as e:
-                print(f"[{type(self).__name__}] shop {shop_id} {run_date} failed: {e}")
+                print(f"[{type(self).__name__}] shop {shop_id} {run_date} failed: {e}", file=sys.stderr)
                 failed.append(shop_id)
         return failed  # one bad shop doesn't block the others
 
@@ -48,8 +49,8 @@ class DemoBase:
 class DemoStock(DemoBase):
     SALES_RATE = (0.01, 0.02)   # share of ALL units on hand sold per day (1-2%)
     DELIVERY_DAYS = {0, 3}      # suppliers deliver Mon & Thu
-    COVER_TRIGGER_DAYS = 10     # reorder when less than this many days of sales left
-    COVER_TARGET_DAYS = 21      # ...and order enough for this many days
+    REORDER_AT = 0.5            # reorder when a product falls below 50% of its par level
+    UNITS_PER_PRODUCT = 30      # average par level; keeps each shop's total stock steady
 
     FETCH_QUERY = """
         WITH products AS (
@@ -109,33 +110,31 @@ class DemoStock(DemoBase):
         picks = Counter(rng.choices(ids, weights=[pop[i] for i in ids], k=target))
         return {i: min(n, avail[i]) for i, n in picks.items()}  # can't sell more than we have
 
-    def restock(self, rng, run_date, opening, expected_daily):
-        """Purchases follow sales: top up to ~3 weeks of cover when running low."""
-        if opening >= expected_daily * self.COVER_TRIGGER_DAYS:
+    def restock(self, rng, run_date, opening, par):
+        """Purchases follow sales: when a product runs low, order back up to par."""
+        if opening >= par * self.REORDER_AT:
             return 0
         delivery_day = run_date.weekday() in self.DELIVERY_DAYS
         emergency = opening == 0 and rng.random() < 0.3
-        if delivery_day or emergency:
-            return max(1, math.ceil(expected_daily * self.COVER_TARGET_DAYS - opening))
-        return 0
+        return par - opening if (delivery_day or emergency) else 0
 
     def plan(self, stocks, shop_id, run_date):
         rng = random.Random(f"{shop_id}:{run_date}")  # reruns give the same result
         pop = {s.id: self.popularity(shop_id, s.name) for s in stocks}
-        avail = {s.id: s.yesterday_opening + s.yesterday_additions for s in stocks}
-        total = sum(avail.values())
+        # Par level per product: fast movers hold more stock. Fixed, so stock never drifts.
+        pop_sum = sum(pop.values())
+        base_total = len(stocks) * self.UNITS_PER_PRODUCT
+        par = {i: max(6, math.ceil(base_total * p / pop_sum)) for i, p in pop.items()}
 
-        if total == 0:  # brand-new demo shop with no history: seed some stock
-            return [(s.id, rng.randint(8, 40), 0) for s in stocks]
+        avail = {s.id: s.yesterday_opening + s.yesterday_additions for s in stocks}
+        if sum(avail.values()) == 0:  # brand-new demo shop with no history: seed near par
+            return [(s.id, round(par[s.id] * rng.uniform(0.6, 1.0)), 0) for s in stocks]
 
         sold = self.allocate_sales(rng, run_date, avail, pop)
-        expected_total = total * sum(self.SALES_RATE) / 2
-        pop_sum = sum(pop.values())
         rows = []
         for s in stocks:
             opening = avail[s.id] - sold.get(s.id, 0)
-            expected = expected_total * pop[s.id] / pop_sum
-            rows.append((s.id, opening, self.restock(rng, run_date, opening, expected)))
+            rows.append((s.id, opening, self.restock(rng, run_date, opening, par[s.id])))
         return rows
 
     def run_shop(self, run_date, shop_id):
@@ -244,14 +243,12 @@ class DemoExpenses(DemoBase):
             self.db.conn.commit()
         except Exception as e:
             self.db.conn.rollback()
-            print(f"Error generating expenses for shop {shop_id}: {e}")
+            print(f"Error generating expenses for shop {shop_id}: {e}", file=sys.stderr)
             raise
         print(f"[expenses] shop {shop_id} {run_date}: {len(rows)} rows (daily GP ~{daily_gp:,.0f})")
 
 
 if __name__ == "__main__":
-    import sys
-
     # Stock first (expenses read its sales). backfill(1) = yesterday + today: results
     # are deterministic, so re-running yesterday is harmless and heals a missed run.
     failed = DemoStock().backfill(1) + DemoExpenses().backfill(1)
