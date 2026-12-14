@@ -3,7 +3,7 @@
     <div class="page-head">
         {% if current_user.license.validity < 4 and page_title != 'Our Packages' %}
         <div class="license-banner text-center" role="alert" style="width: 100%">
-            <a style="width: 100%" class="text-danger" href="{{ url_for('ourPackages') }}">Your license will expire in {{ current_user.license.validity }} days! RENEW NOW to avoid interruptions.
+            <a style="width: 100%" class="text-danger" href="{{ url_for('ourPackages') }}">Your license will expire in {{ current_user.license.validity }} days! Click here to RENEW NOW to avoid interruptions.
             </a>
         </div>
         {% endif %}
