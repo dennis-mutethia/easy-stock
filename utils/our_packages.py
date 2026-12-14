@@ -37,13 +37,13 @@ class OurPackages():
     def __call__(self):    
         if request.method == 'POST' and request.form.get('action') == 'pay':
             # Never trust the browser for money: price the package and pick the licence on the server.
-            chosen_pkg = self.db.get_package_by_id(request.form['package_id'])
-            if not chosen_pkg or not chosen_pkg.pay or chosen_pkg.pay <= 0:
+            pkg = self.db.get_package_by_id(request.form['package_id'])
+            if not pkg or not pkg.pay or pkg.pay <= 0:
                 return jsonify({"success": False}), 200
             
             phone = request.form['phone']
-            amount = int(chosen_pkg.pay)
-            reference = f"{current_user.company.id}-{current_user.license.id}-{chosen_pkg.id}-{current_user.company.name}"
+            amount = int(pkg.pay)
+            reference = f"{current_user.company.id}-{current_user.license.id}-{pkg.id}-{current_user.company.name}"
             StackHero().stk_push(phone, amount, reference)
 
             return jsonify({"success": True}), 200
