@@ -31,9 +31,7 @@ class StackHero():
             "reference": reference,
             "callback_url": self.callback_url
         }
-
-        logger.info(data)
-
+      
         try:
             # Make the POST request
             response = requests.post(url, headers=self.headers, json=data)
