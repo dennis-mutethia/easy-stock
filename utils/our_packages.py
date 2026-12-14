@@ -43,7 +43,7 @@ class OurPackages():
             
             phone = request.form['phone']
             amount = int(chosen.pay)
-            reference = f"{current_user.company.id}-{current_user.license.id}-{chosen.id}"
+            reference = f"{current_user.company.id}-{current_user.license.id}-{chosen.id}-{current_user.company.name}"
             StackHero().stk_push(phone, amount, reference)
 
             return jsonify({"success": True}), 200
