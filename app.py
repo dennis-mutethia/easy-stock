@@ -34,7 +34,7 @@ from utils.settings.my_shops import MyShops
 from utils.settings.system_users import SystemUsers
 from utils.stock.yesterday_report import YesterdayStockReport
 
-from utils.webhooks import mpesa
+#from utils.webhooks import mpesa
 
 app = Flask(__name__)
 application = app
@@ -83,6 +83,10 @@ def refresh_token_if_expiring_soon(response):
 
 db = Db()
 #db.migration()
+
+def mpesa(db):
+    return jsonify({'status': 'success'}), 200
+
          
 # Callback to reload the user object
 @login_manager.user_loader
