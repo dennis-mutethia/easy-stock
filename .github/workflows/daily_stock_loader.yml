@@ -4,7 +4,6 @@ on:
   schedule:
     - cron: '9 0 * * *'  # Every day at midnight - 12:09 (Kenyan time)
       timezone: "Africa/Nairobi"
-
   workflow_dispatch:
 
 jobs:
