@@ -2,10 +2,9 @@
 <div class="page-wrapper">
     <div class="page-head">
         {% if current_user.license.validity < 4 and page_title != 'Our Packages' %}
-        <div class="license-banner text-danger text-center" style="width: 100%">
-        <a class="license-banner text-danger text-center" style="width: 100%" role="alert" href="{{ url_for('ourPackages') }}">Your license will expire in {{ current_user.license.validity }} days! RENEW NOW to avoid interruptions.
-        </a>
-        <hr />
+        <div class="license-banner text-danger text-center" role="alert" style="width: 100%">
+            <a style="width: 100%" href="{{ url_for('ourPackages') }}">Your license will expire in {{ current_user.license.validity }} days! RENEW NOW to avoid interruptions.
+            </a>
         </div>
         {% endif %}
         <h1 class="page-title">{{ page_title }}</h1>
