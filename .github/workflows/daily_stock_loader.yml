@@ -26,4 +26,4 @@ jobs:
       - name: execute daily stock loader script
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python daily_stock_loader.py
+        run: python backfill_demo.py #daily_stock_loader.py
