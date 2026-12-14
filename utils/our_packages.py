@@ -38,7 +38,7 @@ class OurPackages():
         if request.method == 'POST' and request.form.get('action') == 'pay':
             # Never trust the browser for money: price the package and pick the licence on the server.
             chosen = self.db.get_package_by_id(request.form['package_id'])
-            if chosen is None or not chosen.pay or chosen.pay <= 0:
+            if not chosen or not chosen.pay or chosen.pay <= 0:
                 return jsonify({"success": False}), 200
             
             phone = request.form['phone']
