@@ -107,12 +107,11 @@ class Db():
                                 THEN expires_at + INTERVAL %s 
                                 ELSE CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi' + INTERVAL %s 
                             END, 
-                updated_at = CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi', 
-                updated_by = %s 
+                updated_at = CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi'
             WHERE id = %s
             RETURNING id
             """,
-            (package_id, f'+{package.validity} DAYS', f'+{package.validity} DAYS', current_user.id, license_id)
+            (package_id, f'+{package.validity} DAYS', f'+{package.validity} DAYS', license_id)
         )
     
     def save_company(self, name, license_id):
