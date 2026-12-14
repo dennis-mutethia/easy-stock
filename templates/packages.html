@@ -89,7 +89,7 @@
             </div>
         </div>
     </div>
-    <h3 class="col-12 text-center text-white">Our Packages <sub style="font-size: x-small">(Tap/Click to Subscribe/Renew/Upgrade)</sub></h3>
+    <h3 class="col-12 text-center text-white">Our Packages <sub style="font-size: small">(Tap/Click to Subscribe/Renew/Upgrade)</sub></h3>
     <div class="row">
         {% for pkg in packages %}
         {% if pkg.amount > 0 and current_user.license.package_id <= pkg.id %}
