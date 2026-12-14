@@ -12,14 +12,15 @@ load_dotenv()
 class StackHero():
     def __init__(self):
         self.base_url = os.getenv("STACKHERO_BASE_URL")
+        self.callback_url = os.getenv("STACKHERO_CALLBACK_URL")
         self.account_id = os.getenv("STACKHERO_ACCOUNT_ID")
         self.secret_key = os.getenv("STACKHERO_SECRET_KEY")
         self.headers = {
             'Content-Type': 'application/json'
         }   
+       
 
-
-    def stk_push(self, phone, amount, reference, callback_url):
+    def stk_push(self, phone, amount, reference):
         url = f'{self.base_url}/stkpush'
 
         data={ 
@@ -28,7 +29,7 @@ class StackHero():
             "phone": f"0{phone}",
             "amount": amount,         
             "reference": reference,
-            "callback_url": callback_url
+            "callback_url": self.callback_url
         }
 
         try:
