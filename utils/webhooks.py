@@ -1,10 +1,8 @@
 import logging
 import os
 
-from dotenv import load_dotenv
 from flask import request, jsonify
 
-load_dotenv()
 
 # Configure logging for debugging and monitoring
 logging.basicConfig(level=logging.INFO)
