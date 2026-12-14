@@ -25,45 +25,7 @@ class OurPackages():
             )
             return [Package(*row) for row in cursor.fetchall()]
         
-    def pay(self, phone, amount, license_id, package_id):
-        try:
-            charge_details = Charge().stk_push(phone, amount)
-        except Exception as e:
-            print(f"STK push error: {e}")
-            return False
-
-        if not charge_details.get('status'):
-            return False
-
-        reference = charge_details.get('data', {}).get('reference')
-        if not reference:
-            return False
-
-        # Poll with a bounded retry loop — never hang forever
-        for attempt in range(MAX_POLL_ATTEMPTS):
-            time.sleep(POLL_INTERVAL_S)
-            try:
-                transaction = Transactions().verify(reference=reference)
-            except Exception as e:
-                print(f"Verify error on attempt {attempt + 1}: {e}")
-                continue
-
-            if not transaction or not transaction.get('status'):
-                continue
-
-            status = transaction.get('data', {}).get('status')
-
-            if status == 'success':
-                self.db.update_license(license_id, package_id)
-                self.record_payment(license_id, package_id, amount, reference)
-                return True
-            elif status == 'failed':
-                return False
-            # status == 'pending' → continue polling
-
-        print(f"Payment timed out after {MAX_POLL_ATTEMPTS} attempts: {reference}")
-        return False
-          
+                                     
     def record_payment(self, license_id, package_id, amount, reference):
         """Log the subscription so the referring agent (if any) earns commission.
         Never lets a logging problem undo a licence the customer has already paid for."""
@@ -80,13 +42,12 @@ class OurPackages():
             chosen = self.db.get_package_by_id(request.form['package_id'])
             if chosen is None or not chosen.pay or chosen.pay <= 0:
                 return jsonify({"success": False}), 200
-            is_paid = self.pay(
-                request.form['phone'],
-                int(chosen.pay),
-                current_user.license.id,
-                chosen.id
-            )
-            return jsonify({"success": is_paid}), 200
+            
+            phone = request.form['phone']
+            amount = int(chosen.pay)
+            reference = f"{current_user.company.id}-{current_user.license.id}-{chosen.id}"
+
+            return jsonify({"success": True}), 200
                 
         package  = self.db.get_package_by_id(current_user.license.package_id)
         packages = self.fetch_packages()
