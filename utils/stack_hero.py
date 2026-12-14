@@ -26,11 +26,13 @@ class StackHero():
         data={ 
             "account_id": self.account_id, 
             "secret_key": self.secret_key, 
-            "phone": f"0{phone}",
+            "phone": f"0{phone[-9:]}",
             "amount": amount,         
             "reference": reference,
             "callback_url": self.callback_url
         }
+
+        logger.info(data)
 
         try:
             # Make the POST request
