@@ -4,10 +4,8 @@ from flask_login import current_user
 
 from utils.entities import Package
 from utils.helper import Helper
-from utils.paystack import Charge, Transactions
+from utils.stack_hero import StackHero
 
-MAX_POLL_ATTEMPTS = 10   # 10 × 3s = 30s max wait
-POLL_INTERVAL_S   = 3
 
 class OurPackages():
     def __init__(self, db): 
@@ -46,6 +44,7 @@ class OurPackages():
             phone = request.form['phone']
             amount = int(chosen.pay)
             reference = f"{current_user.company.id}-{current_user.license.id}-{chosen.id}"
+            StackHero().stk_push(phone, amount, reference)
 
             return jsonify({"success": True}), 200
                 
