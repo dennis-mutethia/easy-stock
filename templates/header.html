@@ -4,7 +4,7 @@
         {% if current_user.license.validity < 4 and page_title != 'Our Packages' %}
         <div>
         <a class="license-banner" role="alert" href="{{ url_for('ourPackages') }}">Your license will expire in {{ current_user.license.validity }} days! RENEW NOW to avoid interruptions.
-        </a><br />
+        </a><br /><hr />
         </div>
         {% endif %}
         <h1 class="page-title">{{ page_title }}</h1>
