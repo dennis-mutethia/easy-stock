@@ -298,7 +298,7 @@ def download_android():
 
 ‎@app.route('/webhooks/mpesa', methods=['POST'])
 ‎def handle_webhook_mpesa():
-‎    return webhooks.mpesa()
+‎    return webhooks.mpesa(db)
 
 
 if __name__ == '__main__':
