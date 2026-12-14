@@ -1,13 +1,8 @@
-import json
 import logging
 import os
-import uuid
 
 from dotenv import load_dotenv
 from flask import request, jsonify
-import psycopg2
-
-from utils.db import Db
 
 load_dotenv()
 
@@ -16,7 +11,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-def mpesa():
+def mpesa(db):
     try:
         if request.method == 'POST':
             payload = request.get_json()
@@ -31,7 +26,7 @@ def mpesa():
             
             db.ensure_connection()
             try:
-                with self.db.conn.cursor() as cursor:
+                with db.conn.cursor() as cursor:
                     cursor.execute(
                     """
 UPDATE mpesa
@@ -44,10 +39,10 @@ WHERE transaction_request_id=%s
                     if status == "success":
                         pass
 
-                    self.db.conn.commit()
+                    db.conn.commit()
                 
             except Exception as e:
-                self.db.conn.rollback()             
+                db.conn.rollback()             
                 logger.error(e)
                 raise 
 
