@@ -295,7 +295,6 @@ def shareAndroidApp():
 def download_android():
     return send_from_directory('static/bundles', 'EasyStock_V2.3.1.apk', as_attachment=True)
 
-
 ‎@app.route('/webhooks/mpesa', methods=['POST'])
 ‎def handle_webhook_mpesa():
 ‎    return webhooks.mpesa(db)
