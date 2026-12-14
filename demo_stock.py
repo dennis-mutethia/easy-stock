@@ -80,6 +80,7 @@ class DemoSTock():
         
     def __call__(self):
         shop_ids = [-1]
+        shop_ids = list(range(-1, -13, -1))
         current_date = datetime.now(pytz.timezone("Africa/Nairobi")).strftime('%Y-%m-%d')
         stock_date = current_date 
         for shop_id in shop_ids:  
