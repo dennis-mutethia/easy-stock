@@ -16,35 +16,20 @@ def mpesa(db):
         if request.method == 'POST':
             payload = request.get_json()
             logger.info(payload)
-
-            event = payload.get("event", None)
-            data = payload.get("data", {})
-                        
-            transaction_request_id = data.get("transaction_request_id")
-            status = data.get("status")    
-            mpesa_receipt = data.get("mpesa_receipt", None)
+           
+            data = payload.get("data", {})                                 
+            status = data.get("status", None)               
             
-            db.ensure_connection()
-            try:
-                with db.conn.cursor() as cursor:
-                    cursor.execute(
-                    """
-UPDATE mpesa
-SET status=%s, mpesa_receipt=%s
-WHERE transaction_request_id=%s
-                    """,
-                    (status, mpesa_receipt, transaction_request_id)
-                    )
-
-                    if status == "success":
-                        pass
-
-                    db.conn.commit()
-                
-            except Exception as e:
-                db.conn.rollback()             
-                logger.error(e)
-                raise 
+            if status and status == "success":
+                amount = data.get("amount")
+                mpesa_receipt = data.get("mpesa_receipt")
+                reference = data.get("reference").split("-")
+                company_id = reference[0]
+                license_id = reference[1]
+                package_id = reference[2]
+                              
+                db.update_license(license_id, package_id)
+                db.record_subscription_payment(company_id, license_id, package_id, amount, mpesa_receipt)
 
             return jsonify({
                 'status': 'success',
