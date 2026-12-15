@@ -139,6 +139,13 @@
                 </div>
                 <div class="modal-body">
                     <div class="form-group row">
+                        <label class="col-6 text-end control-label col-form-label">Date Paid:</label>
+                        <div class="col-6">
+                            <input required="required" type="date" name="date_paid" id="date_paid" class="form-control input-sm"
+                                value="{{ current_date }}" max="{{ current_date }}">
+                        </div>
+                    </div>
+                    <div class="form-group row">
                         <h5 class="text-center">Unpaid Bill Amount: <b id="bill_amount"></b></h5>
                         <label class="col-6 text-end control-label col-form-label">Select Payment Mode:</label>
                         <div class="col-6">
@@ -147,13 +154,6 @@
                                 <option value="{{ payment_mode.id }}">{{ payment_mode.name }}</option>
                                 {% endfor %}
                             </select>
-                        </div>
-                    </div>
-                    <div class="form-group row">
-                        <label class="col-6 text-end control-label col-form-label">Date Paid:</label>
-                        <div class="col-6">
-                            <input required="required" type="date" name="date_paid" id="date_paid" class="form-control input-sm"
-                                value="{{ current_date }}" max="{{ current_date }}">
                         </div>
                     </div>
                     <div class="form-group row">
@@ -187,13 +187,6 @@
                 </div>
                 <div class="modal-body">  
                     <div class="form-group row">
-                        <label class="col-5 text-end control-label col-form-label">Bill Date:</label>
-                        <div class="col-7">
-                            <input required="required" type="date" name="bill_date" id="assign_bill_date" class="form-control input-sm"
-                                value="{{ current_date }}" max="{{ current_date }}">
-                        </div>
-                    </div>
-                    <div class="form-group row">
                         <label class="col-5 text-end control-label col-form-label">Select Customer:</label>
                         <div class="col-7">
                             <select name="customer_id" id="assign_customer_id" class="form-control input-xs" required> 
@@ -201,6 +194,13 @@
                                 <option value="{{ customer.id }}">{{ customer.name }} - {{ customer.phone }}</option>
                                 {% endfor %}
                             </select>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <label class="col-5 text-end control-label col-form-label">Bill Date:</label>
+                        <div class="col-7">
+                            <input required="required" type="date" name="bill_date" id="assign_bill_date" class="form-control input-sm"
+                                value="{{ current_date }}" max="{{ current_date }}">
                         </div>
                     </div>
                     <div class="form-group row">
