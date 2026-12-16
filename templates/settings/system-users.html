@@ -37,7 +37,7 @@
                     <td class="text-center">
                         <a href="#" onclick='resetPassword({{ user.phone | tojson }}, {{ user.name | tojson }})'
                             data-toggle="modal" data-target="#resetModal" {% if user.user_level.id <
-                            current_user.user_level.id or user.id==1 %}style="pointer-events: none; opacity: 0.5;" {% endif %}>
+                            current_user.user_level.id or current_user.id==user.id or user.id==1 %}style="pointer-events: none; opacity: 0.5;" {% endif %}>
                             <i class="mdi mdi-lock-open" style="color: orange"
                                 title="Reset {{ user.name }} Password"></i>
                         </a>
@@ -47,7 +47,7 @@
                         <a href="#"
                             onclick='editUser({{ user.id | tojson }}, {{ user.name | tojson }}, {{ user.phone | tojson }}, {{ user.shop.name | tojson }}, {{ user.user_level.name | tojson }})'
                             data-toggle="modal" data-target="#newModal" {% if user.user_level.id <
-                            current_user.user_level.id or user.id==1 %}style="pointer-events: none; opacity: 0.5;" {% endif %}>
+                            current_user.user_level.id or current_user.id==user.id or user.id==1 %}style="pointer-events: none; opacity: 0.5;" {% endif %}>
                             <i class="mdi mdi-border-color" title="Edit {{ user.name }}"></i>
                         </a>
                     </td>
@@ -55,7 +55,7 @@
                     <td class="text-center">
                         <a href="#" onclick='deleteItem({{ user.id | tojson }}, {{ user.name | tojson }})'
                             data-toggle="modal" data-target="#deleteModal" {% if user.user_level.id <
-                            current_user.user_level.id or user.id==1 %}style="pointer-events: none; opacity: 0.5;" {% endif %}>
+                            current_user.user_level.id or current_user.id==user.id or user.id==1 %}style="pointer-events: none; opacity: 0.5;" {% endif %}>
                             <i class="mdi mdi-delete" style="color: red" title="Delete {{ user.name }}"></i>
                         </a>
                     </td>
