@@ -42,7 +42,7 @@
             </div>
             <div>
                 <div class="card-footer text-center">
-                    <button type="submit" id="submit_update_user" name="action" value="update"
+                    <button type="submit" {{ 'disabled' if current_user.id ==1 }} id="submit_update_user" name="action" value="update"
                         class="btn btn-success">Update My Personal Info</button>
                 </div>
             </div>
