@@ -96,6 +96,7 @@ class StockTake():
 
         LEFT JOIN yesterday y
             ON y.product_id = t.product_id
+        WHERE 1=1 
         """
 
         params = [
