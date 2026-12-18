@@ -16,7 +16,7 @@ class StockTake():
     def __init__(self, db):
         self.db = db
 
-    def fetch(self, stock_date, search, category_id, in_stock=0):
+    def fetch(self, stock_date, search, category_id):
         """
         Fetch stock for a selected date, together with the
         most recent previous stock record for each product.
@@ -96,8 +96,6 @@ class StockTake():
 
         LEFT JOIN yesterday y
             ON y.product_id = t.product_id
-
-        WHERE (t.opening + t.additions) >= %s
         """
 
         params = [
@@ -105,8 +103,7 @@ class StockTake():
             stock_date,
             shop_id,
             shop_id,
-            stock_date,
-            in_stock
+            stock_date
         ]
 
         if search:
