@@ -270,7 +270,7 @@ class CustomerBills():
                 try:
                     self.customers.add(request.form['name'], request.form['phone'])
                     flash('Customer added', 'success')
-                except DuplicatePhoneError as e:
+                except Exception as e:
                     flash(str(e), 'error') 
 
         elif request.method == 'GET':
