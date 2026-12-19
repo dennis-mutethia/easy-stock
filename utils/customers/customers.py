@@ -1,3 +1,5 @@
+import re
+
 from flask import render_template, request, flash
 from flask_login import current_user
 from psycopg2 import errors
@@ -10,11 +12,20 @@ class DuplicatePhoneError(Exception):
     pass
 
 
+def normalize_phone(phone):
+    """Store phones as 07XXXXXXXX / 01XXXXXXXX."""
+    digits = re.sub(r'\D', '', str(phone))
+    if digits.startswith('254'):
+        digits = '0' + digits[3:]
+    elif not digits.startswith('0'):
+        digits = '0' + digits
+    return digits
+
+
 class Customers():
     def __init__(self, db):
         self.db = db
 
-    # fetch / fetch_by_id unchanged
     def fetch(self):
         self.db.ensure_connection()
         with self.db.conn.cursor() as cursor:
@@ -43,8 +54,8 @@ class Customers():
             row = cursor.fetchone()
             return Customer(*row) if row else None
 
-
     def add(self, name, phone):
+        phone = normalize_phone(phone)
         self.db.ensure_connection()
         try:
             with self.db.conn.cursor() as cursor:
@@ -67,6 +78,7 @@ class Customers():
             raise
 
     def update(self, id, name, phone):
+        phone = normalize_phone(phone)
         self.db.ensure_connection()
         try:
             with self.db.conn.cursor() as cursor:
@@ -94,7 +106,7 @@ class Customers():
             with self.db.conn.cursor() as cursor:
                 cursor.execute(
                     "DELETE FROM bills WHERE customer_id = %s AND shop_id = %s",
-                    (id, current_user.shop.id)  # drop shop_id here if bills has no such column
+                    (id, current_user.shop.id)
                 )
                 cursor.execute(
                     "DELETE FROM customers WHERE id = %s AND shop_id = %s",
