@@ -94,7 +94,7 @@
         {% for pkg in packages %}
         {% if pkg.amount > 0 and current_user.license.package_id <= pkg.id %}
         <a class="col-6" href="#"
-            onclick="popup('{{ pkg.id }}', {{ pkg.pay }}, '{{ helper.format_number_with_commas(pkg.pay) }}', '{{ pkg.description }}')"
+            onclick="popup('{{ pkg.id }}', {{ pkg.pay }}, '{{ helper.format_number_with_commas(pkg.pay) }}', '{{ pkg.name }}')"
             data-toggle="modal" data-target="#payModal">
             <div class="alert alert-{{ pkg.color }}" role="alert">
                 <h4 class="alert-heading">{{ pkg.name }} Package</h4>
