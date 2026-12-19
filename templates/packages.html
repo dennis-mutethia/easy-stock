@@ -105,7 +105,7 @@
                     {% if pkg.amount > pkg.pay %}
                     <s>{{ helper.format_number_with_commas(pkg.amount) }}</s>
                     {% endif %}
-                    {{ helper.format_number_with_commas(pkg.pay) }} <sub>per month</sub>
+                    {{ helper.format_number_with_commas(pkg.pay) }} <sup>per month</sup>
                 </p>
                 <hr />
                 <p class="mb-0">{{ pkg.offer }}</p>
