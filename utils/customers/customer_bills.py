@@ -1,6 +1,6 @@
 import pytz
 from datetime import datetime, timedelta
-from flask import render_template, request
+from flask import render_template, request, flash
 from flask_login import current_user
 
 from utils.entities import CustomerBillReport
@@ -9,14 +9,14 @@ from utils.customers.customers import Customers
 from utils.customers.customers import DuplicatePhoneError
 from utils.customers.payments import Payments
 
+
 class CustomerBills():
-    def __init__(self, db): 
-        self.db = db  
+    def __init__(self, db):
+        self.db = db
         self.customers = Customers(self.db)
-              
-       
+
     def fetch(self, from_date, to_date, bill_status, customer_id=0,
-          customers=None, payment_modes=None):
+              customers=None, payment_modes=None):
 
         self.db.ensure_connection()
 
@@ -133,7 +133,6 @@ class CustomerBills():
             for row in data
         ]
 
-            
     def get_bills_to_pay(self, customer_id, paid):
         self.db.ensure_connection()
         with self.db.conn.cursor() as cursor:
@@ -156,7 +155,7 @@ class CustomerBills():
             paid -= pay_amount
 
         return bills
-        
+
     def get_total_unpaid_bills(self, report_date):
         self.db.ensure_connection()
         with self.db.conn.cursor() as cursor:
@@ -169,25 +168,26 @@ class CustomerBills():
                 (current_user.shop.id, report_date)
             )
             return cursor.fetchone()[0]
-            
+
     def add(self, customer_id, bill_amount, bill_date):
         self.db.ensure_connection()
         try:
             with self.db.conn.cursor() as cursor:
                 cursor.execute(
                     """
-                    INSERT INTO bills(customer_id, total, paid, shop_id, created_at, created_by) 
+                    INSERT INTO bills(customer_id, total, paid, shop_id, created_at, created_by)
                     VALUES(%s, %s, 0, %s, %s, %s)
                     RETURNING id
                     """,
                     (customer_id, bill_amount, current_user.shop.id, bill_date, current_user.id)
                 )
-                self.db.conn.commit()
-                return cursor.fetchone()[0]
-        except Exception as e:
+                new_id = cursor.fetchone()[0]
+            self.db.conn.commit()
+            return new_id
+        except Exception:
             self.db.conn.rollback()
             raise
-            
+
     def update(self, id, customer_id, bill_amount):
         self.db.ensure_connection()
         try:
@@ -200,14 +200,13 @@ class CustomerBills():
                         updated_by = %s
                     WHERE id = %s
                     """,
-                    # BUG FIX: was using current_user.shop.id as updated_by
                     (customer_id, bill_amount, current_user.id, id)
                 )
-                self.db.conn.commit()
-        except Exception as e:
+            self.db.conn.commit()
+        except Exception:
             self.db.conn.rollback()
             raise
-            
+
     def pay(self, id, paid):
         self.db.ensure_connection()
         try:
@@ -220,14 +219,13 @@ class CustomerBills():
                         updated_by = %s
                     WHERE id = %s
                     """,
-                    # BUG FIX: was using current_user.shop.id as updated_by
                     (paid, current_user.id, id)
                 )
-                self.db.conn.commit()
-        except Exception as e:
+            self.db.conn.commit()
+        except Exception:
             self.db.conn.rollback()
             raise
-               
+
     def __call__(self):
         nairobi = pytz.timezone("Africa/Nairobi")
         now = datetime.now(nairobi)
@@ -236,7 +234,7 @@ class CustomerBills():
         to_date      = current_date
         bill_status  = 2
         customer_id  = 0
-        
+
         if request.method == 'POST':
             action = request.form.get('action')
 
@@ -249,19 +247,19 @@ class CustomerBills():
                     self.add(customer_id, bill_amount, bill_date)
                 else:
                     self.update(bill_id, customer_id, bill_amount)
-                
+
             elif action == 'submit_payment':
                 bill_id         = int(request.form['bill_id'])
                 amount_paid     = float(request.form['amount_paid'])
                 payment_mode_id = int(request.form['payment_mode_id'])
                 date_paid       = request.form['date_paid']
-                payments    = Payments(self.db)   
-                
+                payments        = Payments(self.db)
+
                 if bill_id > 0:
                     payments.add(bill_id, amount_paid, payment_mode_id, date_paid)
                     self.pay(bill_id, amount_paid)
                 else:
-                    customer_id = int(request.args.get('customer_id', customer_id))                    
+                    customer_id = int(request.args.get('customer_id', customer_id))
                     for bill in self.get_bills_to_pay(customer_id, amount_paid):
                         payments.add(bill['id'], bill['pay_amount'], payment_mode_id, date_paid)
                         self.pay(bill['id'], bill['pay_amount'])
@@ -270,8 +268,11 @@ class CustomerBills():
                 try:
                     self.customers.add(request.form['name'], request.form['phone'])
                     flash('Customer added', 'success')
+                except DuplicatePhoneError as e:
+                    flash(str(e), 'error')
                 except Exception as e:
-                    flash(str(e), 'error') 
+                    print(f"Error adding customer: {e}")
+                    flash('Could not add customer. Please try again.', 'error')
 
         elif request.method == 'GET':
             try:
@@ -286,11 +287,10 @@ class CustomerBills():
         payment_modes = self.db.fetch_payment_modes()
         bills         = self.fetch(from_date, to_date, bill_status, customer_id, customers, payment_modes)
 
-        # Replace manual loop with sum() expressions
-        grand_total = sum(b.total  for b in bills)
-        grand_paid  = sum(b.paid   for b in bills)
-        cash_total  = sum(b.cash   for b in bills)
-        mpesa_total = sum(b.mpesa  for b in bills)
+        grand_total = sum(b.total for b in bills)
+        grand_paid  = sum(b.paid  for b in bills)
+        cash_total  = sum(b.cash  for b in bills)
+        mpesa_total = sum(b.mpesa for b in bills)
 
         return render_template(
             'customers/bills.html',
