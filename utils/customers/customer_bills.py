@@ -6,6 +6,7 @@ from flask_login import current_user
 from utils.entities import CustomerBillReport
 from utils.helper import Helper
 from utils.customers.customers import Customers
+from utils.customers.customers import DuplicatePhoneError
 from utils.customers.payments import Payments
 
 class CustomerBills():
@@ -266,7 +267,11 @@ class CustomerBills():
                         self.pay(bill['id'], bill['pay_amount'])
 
             elif action == 'add_new_customer':
-                self.customers.add(request.form['name'], request.form['phone'])
+                try:
+                    self.customers.add(request.form['name'], request.form['phone'])
+                    flash('Customer added', 'success')
+                except DuplicatePhoneError as e:
+                    flash(str(e), 'error') 
 
         elif request.method == 'GET':
             try:
