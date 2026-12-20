@@ -5,18 +5,19 @@ from flask import render_template, request
 from utils.customers.customer_bills import CustomerBills
 from utils.customers.customers import Customers
 from utils.helper import Helper
+from utils.reports.bills_insights import BillsInsights
 
 class BillsReport():
     def __init__(self, db): 
         self.db = db
-      
+
     def __call__(self):
         current_date = datetime.now(pytz.timezone("Africa/Nairobi")).strftime('%Y-%m-%d')
         from_date = (datetime.now(pytz.timezone("Africa/Nairobi")) - timedelta(days=365)).strftime('%Y-%m-%d') #datetime(datetime.now(pytz.timezone("Africa/Nairobi")).year, 1, 1).strftime('%Y-%m-%d')
         to_date = current_date
         bill_status = 2
         customer_id = 0
-        
+
         if request.method == 'GET':   
             try:    
                 from_date = request.args.get('from_date', from_date)
@@ -27,7 +28,14 @@ class BillsReport():
                 print(f"Error converting bill_status: {e}")
             except Exception as e:
                 print(f"An error occurred: {e}")               
-        
+
+        # Validate dates.
+        try:
+            datetime.strptime(from_date, '%Y-%m-%d')
+            datetime.strptime(to_date, '%Y-%m-%d')
+        except (ValueError, TypeError):
+            return "Invalid date", 400
+
         customers = Customers(self.db).fetch()
         payment_modes = self.db.fetch_payment_modes()
         bills = CustomerBills(self.db).fetch(from_date, to_date, bill_status, customer_id, customers, payment_modes)
@@ -37,9 +45,19 @@ class BillsReport():
             grand_paid = grand_paid + bill.paid
             cash_total = cash_total + bill.cash
             mpesa_total = mpesa_total + bill.mpesa
-        
+
+        # Insights must never break the report.
+        try:
+            insights = BillsInsights().build(
+                bills,
+                datetime.strptime(current_date, '%Y-%m-%d').date()
+            )
+        except Exception as e:
+            print(f"Bills insights error: {e}")
+            insights = None
+
         return render_template('reports/bills-report.html', page_title='Reports > Bills', helper=Helper(), menu='reports', sub_menu='bills_report',
                                customers=customers, bills=bills, current_date=current_date, bill_status=bill_status, 
                                 from_date=from_date, to_date=to_date, customer_id=customer_id,
-                                grand_total=grand_total, grand_paid=grand_paid, cash_total=cash_total, mpesa_total=mpesa_total
-                            )
+                                grand_total=grand_total, grand_paid=grand_paid, cash_total=cash_total, mpesa_total=mpesa_total,
+                                insights=insights)
