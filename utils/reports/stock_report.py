@@ -5,6 +5,7 @@ from flask_login import current_user
 
 from utils.helper import Helper
 from utils.inventory.products_categories import ProductsCategories
+from utils.reports.stock_insights import StockInsights
 
 class Stock():
     def __init__(self, stock_date, name, category_name, opening, additions, sold, selling_price):
@@ -15,7 +16,7 @@ class Stock():
         self.additions = additions
         self.sold = sold
         self.selling_price = selling_price
-        
+
 class StockReport():
     def __init__(self, db): 
         self.db = db
@@ -81,15 +82,15 @@ class StockReport():
             WHERE sold <> 0
             """
             params = [current_user.shop.id, current_user.shop.id, from_date, from_date]
-            
+
             if category_id > 0:
                 query = query + " AND category_id = %s "
                 params.append(category_id)
-            
+
             query = query + """
             ORDER BY category_name, item_name
             """
-            
+
             cursor.execute(query, tuple(params))
             data = cursor.fetchall()
             stocks = []
@@ -97,27 +98,44 @@ class StockReport():
                 stocks.append(Stock(datum[0], datum[1], datum[2], datum[3], datum[4], datum[5], datum[6]))
 
             return stocks 
-         
+
     def __call__(self):
         yesterday = datetime.now(pytz.timezone("Africa/Nairobi")) - timedelta(days=1)
         max_date = yesterday.strftime('%Y-%m-%d')
         report_date = max_date
         category_id = 0
-        
+
         if request.method == 'GET':   
             try:    
                 report_date = request.args.get('report_date', report_date)
-                category_id = int(request.args.get('category_id', 0))
+                category_id = max(0, int(request.args.get('category_id', 0)))
             except Exception as e:
                 print(f"An error occurred: {e}")               
-        
+
+        # Validate report date.
+        try:
+            datetime.strptime(report_date, '%Y-%m-%d')
+        except (ValueError, TypeError):
+            return "Invalid report date", 400
+
         stocks = self.fetch(report_date, category_id) 
         grand_total =  0
         for stock in stocks:
             total = stock.selling_price * stock.sold
             grand_total = grand_total + total
-        
+
+        # Insights must never break the report.
+        try:
+            insights = StockInsights(self).build(
+                report_date,
+                stocks,
+                category_id
+            )
+        except Exception as e:
+            print(f"Stock insights error: {e}")
+            insights = None
+
         product_categories = ProductsCategories(self.db).fetch()
         return render_template('reports/stock-report.html', page_title='Reports > Stock', helper=Helper(), menu='reports', sub_menu='stock_report',
-                               stocks=stocks, grand_total=grand_total, product_categories=product_categories, category_id=category_id,
+                               stocks=stocks, grand_total=grand_total, insights=insights, product_categories=product_categories, category_id=category_id,
                                max_date=max_date, report_date=report_date)
