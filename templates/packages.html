@@ -63,7 +63,7 @@
                             </td>
                         </tr>
                         <tr>
-                            <th>PACKAGE LIMIT:</th>
+                            <th>PRICING:</th>
                             <td>
                                 {{ package.description | safe }}
                             </td>
@@ -97,7 +97,7 @@
             onclick="popup('{{ pkg.id }}', {{ pkg.pay }}, '{{ helper.format_number_with_commas(pkg.pay) }}', '{{ pkg.name }}', '{{ pkg.description }}')"
             data-toggle="modal" data-target="#payModal">
             <div class="alert alert-{{ pkg.color }}" role="alert">
-                <h4 class="alert-heading">{{ pkg.name }} Package</h4>
+                <h4 class="alert-heading">{{ pkg.name }}</h4>
                 <p>{{ pkg.description | safe }}</p>
                 <hr />
                 <p class="mb-0">
