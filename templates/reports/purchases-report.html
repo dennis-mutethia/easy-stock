@@ -21,6 +21,102 @@
     </form>
 </div>
 
+{% if insights %}
+<div class="container-fluid card">
+    <div style="font-size: x-small; padding: 6px 0;">
+        <div style="font-weight: bold; letter-spacing: 1px; margin-bottom: 4px;">
+            ✨ AI INSIGHTS
+        </div>
+
+        <div style="margin-bottom: 4px;">
+            <b>🛒 Purchases: KShs.{{ helper.format_number_with_commas(helper.format_number(insights.total)) }}</b>
+            ({{ insights.item_count }} item{{ 's' if insights.item_count != 1 }})
+            {% if insights.change_label %}
+            <div>
+                {{ insights.change_label }} vs usual purchase day
+                {% if insights.change_pct >= 0 %}⬆️{% else %}⬇️{% endif %}
+                (usual KShs.{{ helper.format_number_with_commas(helper.format_number(insights.usual)) }},
+                last {{ insights.days_used }} purchase days)
+            </div>
+            {% endif %}
+        </div>
+
+        {% if insights.changes %}
+        <div style="margin-bottom: 4px;">
+            <b>💲 Price changes since last purchase ({{ insights.change_count }})</b>
+            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+                {% for c in insights.changes %}
+                <li>
+                    {{ c.name }}: {{ helper.format_number(c.prev) }} &rarr; {{ helper.format_number(c.now) }}
+                    ({{ '%+d' | format(c.pct) }}%)
+                    {% if c.direction == 'up' %}⬆️{% else %}⬇️{% endif %}
+                    &mdash; KShs.{{ helper.format_number_with_commas(helper.format_number(c.impact)) }}
+                    {{ 'extra' if c.direction == 'up' else 'saved' }}
+                </li>
+                {% endfor %}
+            </ul>
+            {% if insights.extra_cost > 0 %}
+            <div>
+                Price increases on {{ insights.increase_count }} item{{ 's' if insights.increase_count != 1 }}
+                added about KShs.{{ helper.format_number_with_commas(helper.format_number(insights.extra_cost)) }}
+                to this purchase.
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if insights.below_cost %}
+        <div style="margin-bottom: 4px;">
+            <b>🚨 Selling below cost ({{ insights.below_cost_count }})</b>
+            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+                {% for b in insights.below_cost %}
+                <li>
+                    {{ b.name }}: bought at {{ helper.format_number(b.cost) }},
+                    selling at {{ helper.format_number(b.sell) }}
+                </li>
+                {% endfor %}
+            </ul>
+            <div>Review these selling prices.</div>
+        </div>
+        {% endif %}
+
+        {% if insights.thin %}
+        <div style="margin-bottom: 4px;">
+            <b>⚠️ Thin margin, under {{ insights.thin_margin_pct }}% ({{ insights.thin_count }})</b>
+            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+                {% for t in insights.thin %}
+                <li>
+                    {{ t.name }}: cost {{ helper.format_number(t.cost) }},
+                    selling {{ helper.format_number(t.sell) }} ({{ t.margin_pct }}% margin)
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <div>
+            <b>📊 Where the money went</b>
+            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+                {% for c in insights.top_categories %}
+                <li>
+                    {{ c.name }}: KShs.{{ helper.format_number_with_commas(helper.format_number(c.amount)) }}
+                    ({{ c.pct }}%)
+                </li>
+                {% endfor %}
+            </ul>
+            {% if insights.top_items %}
+            <div style="margin-top: 2px;">
+                Biggest items:
+                {% for i in insights.top_items %}
+                {{ i.name }} ({{ i.pct }}%){{ ', ' if not loop.last }}
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <div class="container-fluid card table-responsive">
     <table class="table-bordered table-striped"> 
         <style>
