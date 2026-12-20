@@ -1,4 +1,3 @@
-
 import pytz
 from datetime import datetime, timedelta
 
@@ -8,6 +7,7 @@ from flask_login import current_user
 from utils.entities import Sale
 from utils.helper import Helper
 from utils.inventory.products_categories import ProductsCategories
+from utils.reports.sales_insights import SalesInsights
 
 
 class SalesReport():
@@ -161,6 +161,16 @@ class SalesReport():
             for sale in sales
         )
 
+        # Insights must never break the report.
+        try:
+            insights = SalesInsights(self).build(
+                report_date,
+                sales,
+                category_id
+            )
+        except Exception:
+            insights = None
+
         product_categories = ProductsCategories(self.db).fetch()
 
         return render_template(
@@ -171,6 +181,7 @@ class SalesReport():
             sub_menu='sales_report',
             sales=sales,
             grand_total=grand_total,
+            insights=insights,
             product_categories=product_categories,
             category_id=category_id,
             report_date=report_date,
