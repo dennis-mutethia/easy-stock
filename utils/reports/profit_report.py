@@ -5,11 +5,12 @@ from flask_login import current_user
 
 from utils.entities import Profit
 from utils.helper import Helper
+from utils.reports.profit_insights import ProfitInsights
 
 class ProfitReport():
     def __init__(self, db): 
         self.db = db
-    
+
     def fetch(self, from_date, to_date):
         self.db.ensure_connection()
         with self.db.conn.cursor() as cursor:
@@ -56,7 +57,7 @@ class ProfitReport():
             ORDER BY report_date     
             """
             params = [current_user.shop.id, from_date, to_date, current_user.shop.id]
-            
+
             cursor.execute(query, tuple(params))
             data = cursor.fetchall()
             profits = []
@@ -64,22 +65,40 @@ class ProfitReport():
                 profits.append(Profit(datum[0], datum[1], datum[2], datum[3]))
 
             return profits 
-         
+
     def __call__(self):        
         yesterday = datetime.now(pytz.timezone("Africa/Nairobi")) - timedelta(days=1)
         max_date = yesterday.strftime('%Y-%m-%d')
         from_date = datetime.now(pytz.timezone("Africa/Nairobi")).replace(day=1).strftime('%Y-%m-%d')
         to_date = max_date
-        
+
         if request.method == 'GET':   
             try:    
                 from_date = request.args.get('from_date', from_date)
                 to_date = request.args.get('to_date', to_date)
             except Exception as e:
                 print(f"An error occurred: {e}")               
-        
+
+        # Validate dates.
+        try:
+            datetime.strptime(from_date, '%Y-%m-%d')
+            datetime.strptime(to_date, '%Y-%m-%d')
+        except (ValueError, TypeError):
+            return "Invalid date", 400
+
         profits = self.fetch(from_date, to_date) 
-               
+
+        # Insights must never break the report.
+        try:
+            insights = ProfitInsights(self).build(
+                from_date,
+                to_date,
+                profits
+            )
+        except Exception as e:
+            print(f"Profit insights error: {e}")
+            insights = None
+
         return render_template('reports/profit-report.html', page_title='Reports > Profit & Loss', helper=Helper(), menu='reports', sub_menu='profit_report',
-                               profits=profits, from_date=from_date, to_date=to_date, max_date=max_date
+                               profits=profits, insights=insights, from_date=from_date, to_date=to_date, max_date=max_date
                                )
