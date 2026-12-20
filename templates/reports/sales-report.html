@@ -34,13 +34,13 @@
             ✨ AI INSIGHTS
         </div>
         <b>
-            {{ insights.change_label }}
+            {{ insights.change_label }} Sales
             vs usual {{ insights.weekday }}
             {% if insights.change_pct >= 0 %}⬆️{% else %}⬇️{% endif %}
         </b>
         <div style="font-size: x-small;">
-            Today: {{ helper.format_number_with_commas(insights.total) }}
-            | Usual: {{ helper.format_number_with_commas(insights.avg_total) }}
+            Today: KShs.{{ helper.format_number_with_commas(insights.total) }}
+            | Usual: KShs.{{ helper.format_number_with_commas(insights.avg_total) }}
             (last {{ insights.weeks_used }} {{ insights.weekday }}s)
         </div>
         {% if insights.movers %}
