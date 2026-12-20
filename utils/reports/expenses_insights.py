@@ -22,7 +22,7 @@ class ExpensesInsights:
                             'INTERNET']),
         ('LICENSES & TAXES', ['LICEN', 'KRA', 'COUNTY', 'PERMIT', 'TAX',
                               'CESS', 'SBP']),
-        ('SECURITY', ['SECURITY', 'ASKARI', 'GUARD', 'ULINZI', 'POLICE']),
+        ('POLICE', ['SECURITY', 'ASKARI', 'GUARD', 'ULINZI', 'POLICE']),
         ('WATER', ['WATER', 'MAJI']),
         ('REPAIRS & MAINTENANCE', ['REPAIR', 'FIX', 'MAINTEN', 'FUNDI']),
         ('CLEANING', ['CLEAN', 'SOAP', 'DETERGENT', 'JIK', 'USAFI']),
