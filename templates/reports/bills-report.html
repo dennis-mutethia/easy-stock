@@ -39,6 +39,81 @@
     </form>
 </div>
 
+{% if insights %}
+<div class="container-fluid card">
+    <div style="font-size: x-small; padding: 6px 0;">
+        <div style="font-weight: bold; letter-spacing: 1px; margin-bottom: 4px;">
+            ✨ AI INSIGHTS
+        </div>
+
+        {% if insights.outstanding > 0 %}
+        <div style="margin-bottom: 4px;">
+            <b>💰 Outstanding: KShs.{{ helper.format_number_with_commas(helper.format_number(insights.outstanding)) }}</b>
+            <div>
+                {{ insights.bill_count }} unpaid bill{{ 's' if insights.bill_count != 1 }}
+                from {{ insights.customer_count }} customer{{ 's' if insights.customer_count != 1 }}.
+            </div>
+        </div>
+
+        {% if insights.top %}
+        <div style="margin-bottom: 4px;">
+            <b>👤 Biggest debtors</b>
+            {% if insights.customer_count > 3 %}
+            <span>(top {{ insights.top|length }} = {{ insights.top_share }}% of debt)</span>
+            {% endif %}
+            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+                {% for t in insights.top %}
+                <li>
+                    {{ t.name }}: KShs.{{ helper.format_number_with_commas(helper.format_number(t.amount)) }}
+                    ({{ t.pct }}%, {{ t.bills }} bill{{ 's' if t.bills != 1 }})
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if insights.aging %}
+        <div style="margin-bottom: 4px;">
+            <b>⏳ How old is the debt</b>
+            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+                {% for a in insights.aging %}
+                <li>
+                    {{ a.label }}: KShs.{{ helper.format_number_with_commas(helper.format_number(a.amount)) }}
+                    ({{ a.pct }}%)
+                </li>
+                {% endfor %}
+            </ul>
+            {% if insights.overdue_amount > 0 %}
+            <div>
+                ⚠️ {{ insights.overdue_pct }}% of the debt is over 60 days old.
+            </div>
+            {% endif %}
+            {% if insights.oldest %}
+            <div>
+                Oldest unpaid bill: {{ insights.oldest.name }},
+                {{ insights.oldest.days }} day{{ 's' if insights.oldest.days != 1 }} old,
+                KShs.{{ helper.format_number_with_commas(helper.format_number(insights.oldest.amount)) }}.
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% else %}
+        <div style="margin-bottom: 4px;">✅ No outstanding debts in this view.</div>
+        {% endif %}
+
+        {% if insights.collection.billed > 0 %}
+        <div>
+            <b>📥 Collected {{ insights.collection.rate }}%</b>
+            of KShs.{{ helper.format_number_with_commas(helper.format_number(insights.collection.billed)) }} billed
+            {% if insights.collection.collected > 0 %}
+            (cash {{ insights.collection.cash_pct }}%, M-Pesa {{ insights.collection.mpesa_pct }}%)
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
 <div class="container-fluid card table-responsive">
     <table class="table-bordered table-striped"> 
         <style>
