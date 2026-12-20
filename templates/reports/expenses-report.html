@@ -20,6 +20,138 @@
     </form>
 </div>
 
+{% if insights %}
+{% set fc = helper.format_number_with_commas %}
+{% set fn = helper.format_number %}
+<div class="container-fluid card">
+    <div style="font-size: x-small; padding: 6px 0;">
+        <div style="font-weight: bold; letter-spacing: 1px; margin-bottom: 4px;">
+            ✨ AI INSIGHTS
+        </div>
+
+        <div style="margin-bottom: 4px;">
+            <b>💸 Spent: KShs.{{ fc(fn(insights.total)) }}</b>
+            <div>
+                {{ insights.entries }} entr{{ 'ies' if insights.entries != 1 else 'y' }}
+                over {{ insights.days }} day{{ 's' if insights.days != 1 }},
+                about KShs.{{ fc(fn(insights.avg_per_day)) }} a day.
+            </div>
+            {% if insights.prev %}
+            <div>
+                {% if insights.prev.change_pct is not none %}
+                {{ '%+d' | format(insights.prev.change_pct) }}%
+                {% if insights.prev.change_pct >= 0 %}⬆️{% else %}⬇️{% endif %}
+                vs previous period
+                {% else %}
+                Previous period
+                {% endif %}
+                ({{ insights.prev.from }} - {{ insights.prev.to }}):
+                KShs.{{ fc(fn(insights.prev.total)) }}
+            </div>
+            {% endif %}
+        </div>
+
+        {% if insights.top %}
+        <div style="margin-bottom: 4px;">
+            <b>📊 Where the money went</b>
+            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+                {% for t in insights.top %}
+                <li>
+                    {{ t.name }}: KShs.{{ fc(fn(t.amount)) }}
+                    ({{ t.pct }}%, {{ t.count }} entr{{ 'ies' if t.count != 1 else 'y' }})
+                    {% if t.includes %}
+                    <br /><sub>includes: {{ t.includes | join(', ') }}</sub>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if insights.movers %}
+        <div style="margin-bottom: 4px;">
+            <b>📈 Grew since previous period</b>
+            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+                {% for m in insights.movers %}
+                <li>
+                    {{ m.name }}:
+                    {% if m.pct is none %}
+                    new, KShs.{{ fc(fn(m.now)) }}
+                    {% else %}
+                    {{ '%+d' | format(m.pct) }}% (KShs.{{ fc(fn(m.before)) }} &rarr; KShs.{{ fc(fn(m.now)) }})
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if insights.spikes %}
+        <div style="margin-bottom: 4px;">
+            <b>🔺 High expense days</b>
+            <span>(average is KShs.{{ fc(fn(insights.avg_day)) }})</span>
+            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+                {% for s in insights.spikes %}
+                <li>
+                    {{ s.label }}: KShs.{{ fc(fn(s.amount)) }}
+                    (biggest: {{ s.top_item }}, KShs.{{ fc(fn(s.top_amount)) }})
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if insights.large %}
+        <div style="margin-bottom: 4px;">
+            <b>🔍 Unusually large entries</b>
+            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+                {% for l in insights.large %}
+                <li>
+                    {{ l.label }}: {{ l.name }} KShs.{{ fc(fn(l.amount)) }}
+                    (usually about KShs.{{ fc(fn(l.usual)) }})
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if insights.duplicates %}
+        <div style="margin-bottom: 4px;">
+            <b>♻️ Possible duplicates</b>
+            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+                {% for d in insights.duplicates %}
+                <li>
+                    {{ d.label }}: {{ d.name }} KShs.{{ fc(fn(d.amount)) }}
+                    entered {{ d.times }} times
+                </li>
+                {% endfor %}
+            </ul>
+            <div>Check these were not entered twice.</div>
+        </div>
+        {% endif %}
+
+        {% if insights.vague %}
+        <div style="margin-bottom: 4px;">
+            <b>❓ Unclear names: {{ insights.vague.pct }}% of spending</b>
+            (KShs.{{ fc(fn(insights.vague.amount)) }})
+            {% if insights.vague.examples %}
+            <div>e.g. {{ insights.vague.examples | join(', ') }}</div>
+            {% endif %}
+            <div>Use clearer names so reports can show where this money really goes.</div>
+        </div>
+        {% endif %}
+
+        {% if insights.biggest %}
+        <div>
+            <b>🏷️ Biggest single expense:</b>
+            {{ insights.biggest.name }}, KShs.{{ fc(fn(insights.biggest.amount)) }}
+            ({{ insights.biggest.label }})
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
 <div class="container-fluid card table-responsive">
     <table class="table-bordered table-striped"> 
         <style>
