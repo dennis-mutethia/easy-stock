@@ -28,8 +28,60 @@
     </form>
 </div>
 
+{% if insights %}
+<div class="container-fluid card">
+    <div style="font-size: x-small; padding: 6px 0;">
+        <div style="font-weight: bold; letter-spacing: 1px; margin-bottom: 4px;">
+            ✨ AI INSIGHTS
+        </div>
+
+        {% if insights.low %}
+        <div style="margin-bottom: 4px;">
+            <b>📉 Running low ({{ insights.low_count }})</b>
+            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+                {% for l in insights.low %}
+                <li>
+                    {{ l.item }}: {{ helper.format_number(l.closing) }} left, {{ l.label }}
+                    {% if l.reorder > 0 %}
+                    &mdash; reorder ~{{ l.reorder }} to cover {{ insights.cover_days }} days
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if insights.issue_count > 0 %}
+        <div style="margin-bottom: 4px;">
+            <b>⚠️ Check stock counts ({{ insights.issue_count }})</b>
+            <div>
+                Closing stock is higher than opening + additions for
+                {{ insights.issue_items | join(', ') }}{% if insights.issue_count > 3 %} and {{ insights.issue_count - 3 }} more{% endif %}.
+                Possible miscount or a missing addition.
+            </div>
+        </div>
+        {% endif %}
+
+        {% if insights.slow %}
+        <div style="margin-bottom: 4px;">
+            <b>🐢 Not moving in 7 days ({{ insights.slow_count }})</b>
+            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+                {% for s in insights.slow %}
+                <li>{{ s.item }}: {{ helper.format_number(s.closing) }} in stock</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if not insights.low and insights.issue_count == 0 and not insights.slow %}
+        <div>✅ No stock issues spotted.</div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
 <div class="container-fluid card table-responsive">
-    
+
     <table class="table-bordered table-striped">
         <style>
             th,
