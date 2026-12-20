@@ -27,6 +27,34 @@
     </form>
 </div>
 
+{% if insights %}
+<div class="container-fluid card">
+    <div style="font-size: small; padding: 6px 0;">
+        <b>
+            {{ insights.change_label }}
+            vs usual {{ insights.weekday }}
+            {% if insights.change_pct >= 0 %}⬆️{% else %}⬇️{% endif %}
+        </b>
+        <div style="font-size: x-small;">
+            Today: {{ helper.format_number_with_commas(insights.total) }}
+            | Usual: {{ helper.format_number_with_commas(insights.avg_total) }}
+            (last {{ insights.weeks_used }} {{ insights.weekday }}s)
+        </div>
+        {% if insights.movers %}
+        <ul style="font-size: x-small; margin: 4px 0 0 0; padding-left: 18px;">
+            {% for m in insights.movers %}
+            <li>
+                {{ m.item }}: moved {{ helper.format_number(m.sold) }},
+                usually {{ m.usual }}
+                {% if m.direction == 'up' %}⬆️{% else %}⬇️{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
 <div class="container-fluid card table-responsive">
     <table class="table-bordered table-striped"> 
         <style>
