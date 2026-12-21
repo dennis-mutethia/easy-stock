@@ -45,16 +45,14 @@
                                     class="mdi mdi-cash-multiple"></i><span class="hide-menu"> Customer Debts
                                 </span></a>
                         </li>
-
-<li class="sidebar-item {{'active' if sub_menu == 'loyalty_points' }}">
+                        <li class="sidebar-item {{'active' if sub_menu == 'loyalty_points' }}">
                             <a href="{{ url_for('loyaltyPoints') }}" class="sidebar-link"><i
                                     class="mdi mdi-tag-heart"></i><span class="hide-menu"> Loyalty Points
                                 </span></a>
                         </li>
-
                     </ul>
                 </li>
-                
+
                 <li class="sidebar-item {{'selected' if menu == 'expenses' }}">
                     <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ url_for('expenses') }}"
                         aria-expanded="false"><i class="mdi mdi-gas-station"></i><span
@@ -78,18 +76,17 @@
                                     class="mdi mdi-cart"></i><span class="hide-menu"> Product Categories </span></a>
                         </li>
                         {% endif %}
-                        
                         <li class="sidebar-item {{'active' if sub_menu == 'products_list' }}">
                             <a href="{{ url_for('inventoryProducts') }}" class="sidebar-link"><i
                                     class="mdi mdi-shopping"></i><span class="hide-menu"> Products Price List
                                 </span></a>
                         </li>
-{% if current_user.user_level.id in [0, 1, 2] %}
+                        {% if current_user.user_level.id in [0, 1, 2] %}
                         <li class="sidebar-item {{'active' if sub_menu == 'stock_adjustment' }}">
                             <a href="{{ url_for('inventoryStockAdjustment') }}" class="sidebar-link"><i
                                     class="mdi mdi-calendar"></i><span class="hide-menu"> Stock Adjustment </span></a>
                         </li>
-{% endif %}
+                        {% endif %}
                     </ul>
                 </li>
                 {% endif %}
@@ -159,31 +156,24 @@
                 {% endif %}
                 {% endif %}
 
-
                 <li class="sidebar-item">
                     <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ url_for('accountProfile') }}"
                         aria-expanded="false"><i class="mdi mdi-account-edit"></i><span class="hide-menu">My Account
                             Profile</span></a>
-                </li> 
+                </li>
 
                 <li class="sidebar-item">
-                    <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ url_for('ourPackages') }}" 
+                    <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ url_for('ourPackages') }}"
                         aria-expanded="false"><i class="mdi mdi-cube-outline"></i><span class="hide-menu">Our
-                            Packages <sub style="color: lime-green; font-weight: bold">[Renew your License]</sub></span></a>
+                            Packages <sub style="color: limegreen; font-weight: bold">[Renew your License]</sub></span></a>
                 </li>
 
                 <li class="sidebar-item">
-                    <a class="sidebar-link waves-effect waves-dark sidebar-link" href="https://median.co/share/zejpmj#apk" 
+                    <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ url_for('shareAndroidApp') }}"
                         aria-expanded="false"><i class="mdi mdi-share"></i><span class="hide-menu">
                             Share Android App</span></a>
                 </li>
-<!--
-                <li class="sidebar-item">
-                    <a class="sidebar-link waves-effect waves-dark sidebar-link" href="{{ url_for('shareAndroidApp') }}" 
-                        aria-expanded="false"><i class="mdi mdi-share"></i><span class="hide-menu">
-                            Share Android App</span></a>
-                </li>
--->
+
                 <!-- <li class="sidebar-item">
                     <a href="change-log" class="sidebar-link"><i class="mdi mdi-update"></i><span
                             class="hide-menu">Change Log</span></a>
