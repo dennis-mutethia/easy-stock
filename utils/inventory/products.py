@@ -263,7 +263,7 @@ class Products():
             print(f"An error occurred: {e}")
 
 
-        if request.method == 'POST':
+        if request.method == 'GET':
             # Ensure this shop has today's stock records,
             # even if the scheduled GHA job has not run yet.
             DailyStockLoader().load(
