@@ -244,7 +244,6 @@ class Products():
         return deleted_count
 
     def __call__(self):
-
         search = ''
         category_id = 0
 
