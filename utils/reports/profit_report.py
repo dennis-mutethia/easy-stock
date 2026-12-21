@@ -17,14 +17,23 @@ class ProfitReport():
             query = """                       
             WITH all_stock AS (
                 SELECT 
-                    stock_date, 
-                    product_id, 
-                    CASE WHEN opening = 'Nan' THEN 0 ELSE opening END AS opening,
-                    CASE WHEN additions = 'Nan' THEN 0 ELSE additions END AS additions,
-                    purchase_price,
-                    selling_price
-                FROM stock
-                WHERE shop_id = %s AND DATE(stock_date) BETWEEN DATE(%s) AND DATE(%s) + 1
+                    s.stock_date, 
+                    s.product_id, 
+                    CASE 
+                        WHEN s.opening = 'Nan' THEN 0 
+                        ELSE s.opening 
+                    END AS opening,
+                    CASE 
+                        WHEN s.additions = 'Nan' THEN 0 
+                        ELSE s.additions 
+                    END AS additions,
+                    s.purchase_price,
+                    s.selling_price
+                FROM stock s
+                INNER JOIN products p 
+                    ON p.id=s.product_id
+                WHERE s.shop_id = %s 
+                    AND DATE(stock_date) BETWEEN DATE(%s) AND DATE(%s) + 1
             ),
             sales AS(
                 SELECT 
@@ -33,7 +42,8 @@ class ProfitReport():
                     today.selling_price,
                     (today.opening + today.additions - tomorrow.opening) AS sold
                 FROM all_stock AS today
-                INNER JOIN all_stock AS tomorrow ON tomorrow.product_id = today.product_id
+                INNER JOIN all_stock AS tomorrow 
+                    ON tomorrow.product_id = today.product_id
                     AND DATE(tomorrow.stock_date) = DATE(today.stock_date) + 1
             ),
             totals AS(
