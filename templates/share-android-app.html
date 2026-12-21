@@ -1,52 +1,40 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<!-- ============================================================== -->
-<!-- Container fluid  -->
-<!-- ============================================================== -->
+{% set play_url = 'https://play.google.com/store/apps/details?id=co.median.android.zejpmj' %}
 
-<div class="container-fluid table-responsive bg-dark">
-    <div class="pt-3 pb-3">
-        <div class="col-12 text-center">
-            Scan the QR code to on your Android device, and then download and install the APK.
-        </div>
-    </div>
-
-    <div class="auth-wrapper d-flex no-block justify-content-center align-items-center">
-        <div class="auth-box">
-            <div class="text-center pt-3 pb-3 text-white border-top border-bottom border-secondary" id="qr_code">
-            </div>
-        </div>
-    </div>
-    
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script type="text/javascript">
-        var qrcode = new QRCode(document.getElementById("qr_code"), {
-            text: "https://app.easystock.co.ke/download/android",
-            width: 200,
-            height: 200
-        });
-    </script>
-
-    <div class="pt-3 pb-3">        
-        <h6><u>Installation Guide For Android</u></h6>
-        <ol>
-            <li>Open the settings on your phone</li>
-            <li>Click on “Security”</li>
-            <li>Scroll to “Unknown sources” and select it</li>
-            <li>Tap on “OK” to confirm your alteration</li>
-        </ol>
-    </div>
-
+<div class="container-fluid bg-dark">
     <div class="pt-3 pb-3 text-center">
-        <a class="btn btn-warning" target="_blank" href="https://wa.me/?text=https://app.easystock.co.ke/download/android" title="Share via Whatsapp" style="color: green; font-size: larger"><i class="mdi mdi-share">Share via Whatsapp</i></a> <br />
-        <br />Or Open <br />  <br />
-        <a style="color: chartreuse;" href="https://app.easystock.co.ke/download/android" target="_blank">app.easystock.co.ke/download/android</a><br />  <br />
-        Using the target phone Chrome/other browser 
+        Scan the QR code with your Android device to get Easy Stock on Google Play.
     </div>
 
+    <div class="d-flex justify-content-center">
+        <div class="text-center pt-3 pb-3 text-white border-top border-bottom border-secondary" id="qr_code"></div>
+    </div>
+
+    <div class="pt-4 pb-3 text-center">
+        <a class="btn btn-success" target="_blank" rel="noopener" href="{{ play_url }}">
+            <i class="mdi mdi-google-play"></i> Get it on Google Play
+        </a>
+        <a class="btn btn-warning ml-2" target="_blank" rel="noopener"
+           href="https://wa.me/?text={{ ('Get Easy Stock on Google Play: ' ~ play_url)|urlencode }}"
+           title="Share via WhatsApp">
+            <i class="mdi mdi-share"></i> Share via WhatsApp
+        </a>
+    </div>
+
+    <div class="pb-3 text-center">
+        <small>Or open this link on your phone:</small><br>
+        <a style="color: chartreuse;" href="{{ play_url }}" target="_blank" rel="noopener">{{ play_url }}</a>
+    </div>
 </div>
-<!-- ============================================================== -->
-<!-- End Container fluid  -->
-<!-- ============================================================== -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+    new QRCode(document.getElementById("qr_code"), {
+        text: "{{ play_url }}",
+        width: 200,
+        height: 200
+    });
+</script>
 {% endblock %}
