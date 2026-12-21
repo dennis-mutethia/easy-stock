@@ -1,4 +1,3 @@
-
 import pytz
 from datetime import datetime, timedelta
 from flask import render_template, request, Response
@@ -6,6 +5,7 @@ from flask_login import current_user
 
 from utils.entities import Statement
 from utils.helper import Helper
+from utils.reports.statement_insights import StatementInsights
 
 
 class StatementOfAccount():
@@ -207,6 +207,17 @@ class StatementOfAccount():
 
         statements = self.fetch(from_date, to_date)
 
+        # Insights must never break the report.
+        try:
+            insights = StatementInsights(self).build(
+                from_date,
+                to_date,
+                statements
+            )
+        except Exception as e:
+            print(f"Statement insights error: {e}")
+            insights = None
+
         return render_template(
             'reports/statement-of-account.html',
             page_title='Reports > Statement of Account',
@@ -214,6 +225,7 @@ class StatementOfAccount():
             menu='reports',
             sub_menu='statement_of_account',
             statements=statements,
+            insights=insights,
             from_date=from_date,
             to_date=to_date,
             max_date=max_date
