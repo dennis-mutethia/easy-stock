@@ -13,7 +13,6 @@ from utils.stock.stock_take import StockTake
 
 
 class Products():
-
     def __init__(self, db):
         self.db = db
 
