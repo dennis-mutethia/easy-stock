@@ -261,6 +261,15 @@ class Products():
         except Exception as e:
             print(f"An error occurred: {e}")
 
+
+        if request.method == 'POST':
+            # Ensure this shop has today's stock records,
+            # even if the scheduled GHA job has not run yet.
+            DailyStockLoader().load(
+                current_date,
+                current_user.shop.id
+            )
+
         if request.method == 'POST':
 
             action = request.form.get('action', '')
