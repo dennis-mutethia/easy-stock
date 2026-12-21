@@ -4,6 +4,8 @@ from datetime import datetime
 from flask import render_template, request
 from flask_login import current_user
 
+from daily_stock_loader import DailyStockLoader
+
 from utils.helper import Helper
 from utils.entities import Product
 from utils.inventory.products_categories import ProductsCategories
