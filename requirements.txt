@@ -1,3 +1,4 @@
+firebase-admin
 Flask
 Flask-Login
 flask-jwt-extended
