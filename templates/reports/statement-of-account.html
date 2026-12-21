@@ -24,6 +24,97 @@
     </form>
 </div>
 
+{% if insights %}
+{% set fc = helper.format_number_with_commas %}
+{% set fn = helper.format_number %}
+<div class="container-fluid card">
+    <div style="font-size: x-small; padding: 6px 0;">
+        <div style="font-weight: bold; letter-spacing: 1px; margin-bottom: 4px;">
+            ✨ AI INSIGHTS
+        </div>
+
+        <div style="margin-bottom: 4px;">
+            <b>
+                {% if insights.net >= 0 %}💵 Balance: +KShs.{{ fc(fn(insights.net)) }}
+                {% else %}📉 Balance: -KShs.{{ fc(fn(insights.net | abs)) }}{% endif %}
+            </b>
+            <div>
+                Money in KShs.{{ fc(fn(insights.money_in)) }},
+                money out KShs.{{ fc(fn(insights.money_out)) }}
+                ({{ insights.days }} day{{ 's' if insights.days != 1 }} of data).
+            </div>
+            {% if insights.prev %}
+            <div>
+                {% if insights.prev.sales_change_pct is not none %}
+                Sales {{ '%+d' | format(insights.prev.sales_change_pct) }}%
+                {% if insights.prev.sales_change_pct >= 0 %}⬆️{% else %}⬇️{% endif %}
+                vs previous period ({{ insights.prev.from }} - {{ insights.prev.to }}).
+                {% else %}
+                Previous period ({{ insights.prev.from }} - {{ insights.prev.to }}).
+                {% endif %}
+                Its balance was {{ '+' if insights.prev.net >= 0 else '-' }}KShs.{{ fc(fn(insights.prev.net | abs)) }}.
+            </div>
+            {% endif %}
+        </div>
+
+        {% if insights.money_out > 0 %}
+        <div style="margin-bottom: 4px;">
+            <b>📊 Where the money went</b>
+            <div>
+                Purchases {{ insights.out_purchases_pct }}%,
+                expenses {{ insights.out_expenses_pct }}%,
+                credit given {{ insights.out_credit_pct }}%.
+            </div>
+        </div>
+        {% endif %}
+
+        {% if insights.credit_given > 0 or insights.collected > 0 %}
+        <div style="margin-bottom: 4px;">
+            <b>🤝 Credit</b>
+            <div>
+                Gave KShs.{{ fc(fn(insights.credit_given)) }} on credit
+                ({{ insights.credit_pct }}% of sales) and collected KShs.{{ fc(fn(insights.collected)) }}.
+                {% if insights.debt_change > 0 %}
+                Customer debts grew by KShs.{{ fc(fn(insights.debt_change)) }}.
+                {% elif insights.debt_change < 0 %}
+                Customer debts shrank by KShs.{{ fc(fn(insights.debt_change | abs)) }}. 👍
+                {% endif %}
+            </div>
+            {% if insights.credit_high %}
+            <div>⚠️ Credit is {{ insights.credit_pct }}% of sales. Follow up on unpaid bills.</div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if insights.restock_pct > 0 %}
+        <div style="margin-bottom: 4px;">
+            <b>🛒 Restocking</b>
+            <div>
+                Purchases were {{ insights.restock_pct }}% of sales.
+                {% if insights.restock_pct >= 100 %}
+                You bought more stock than you sold, so cash is tied up in stock.
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if insights.negative_days %}
+        <div>
+            <b>🔻 Days that drained cash ({{ insights.negative_count }})</b>
+            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+                {% for n in insights.negative_days %}
+                <li>
+                    {{ n.label }}: -KShs.{{ fc(fn(n.amount)) }}
+                    (mostly {{ n.driver }})
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
 <div class="container-fluid card table-responsive">
     <table class="table-striped"> 
         <style>
