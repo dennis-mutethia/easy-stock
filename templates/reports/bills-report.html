@@ -86,7 +86,7 @@
 
         {% if insights.aging %}
         <div class="ai-block">
-            <b>⏳ How old is the debt</b>
+            <b>⏳ How old is the debt?</b>
             <ul>
                 {% for a in insights.aging %}
                 <li>
@@ -115,7 +115,7 @@
 
         {% if insights.collection.billed > 0 %}
         <div class="ai-block">
-            <b>📥 Collections</b>
+            <b>📥 Debt Collections/Repayments</b>
             <ul>
                 <li>
                     Collected <b>{{ insights.collection.rate }}%</b>
