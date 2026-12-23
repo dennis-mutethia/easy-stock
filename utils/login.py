@@ -1,120 +1,295 @@
-import random, pytz
+
+import random
+import pytz
+import secrets
+
 from datetime import datetime
 from flask import make_response, redirect, render_template, request, url_for
-from flask_jwt_extended import create_access_token, create_refresh_token, set_access_cookies, set_refresh_cookies
+from flask_jwt_extended import (
+    create_access_token,
+    create_refresh_token,
+    set_access_cookies,
+    set_refresh_cookies
+)
 from flask_login import login_user
 
 from daily_stock_loader import DailyStockLoader
 from utils.settings.my_shops import MyShops
 from utils.settings.system_users import SystemUsers
+from utils.waha import WAHA
+
 
 class Login():
-    def __init__(self, db): 
-        self.db = db    
+
+    def __init__(self, db):
+        self.db = db
+
+    def _normalize_phone(self, phone):
+        """Normalize Kenyan phone numbers to 07XXXXXXXX."""
+        digits = ''.join(filter(str.isdigit, str(phone or '')))
+
+        if len(digits) < 9:
+            return None
+
+        return '0' + digits[-9:]
 
     def _redirect_with_jwt(self, user, endpoint):
-        access_token  = create_access_token(identity=str(user.id))
+        access_token = create_access_token(identity=str(user.id))
         refresh_token = create_refresh_token(identity=str(user.id))
+
         response = make_response(redirect(url_for(endpoint)))
         set_access_cookies(response, access_token)
         set_refresh_cookies(response, refresh_token)
+
         return response
-     
-    def login(self):  
-        phone    = request.form['phone']
+
+    def login(self):
+        phone = self._normalize_phone(request.form.get('phone'))
         password = request.form['password']
-        user     = SystemUsers(self.db).authenticate(phone, password)
-        
-        if user:        
+
+        if not phone:
+            return self._render('login', error='Please enter a valid phone number.')
+
+        user = SystemUsers(self.db).authenticate(phone, password)
+
+        if user:
             login_user(user)
-            endpoint = 'dashboard' if user.user_level.id in [0, 1] else 'stockTake'
+
+            endpoint = (
+                'dashboard'
+                if user.user_level.id in [0, 1]
+                else 'stockTake'
+            )
+
             return self._redirect_with_jwt(user, endpoint)
 
+        return self._render(
+            'login',
+            error='Login failed! Phone & Password do not match or Phone does not exist.'
+        )
+
+    def _render(self, tab='login', error=None, message=None, **extra):
         shop_types = MyShops(self.db).fetch_shop_types()
-        return render_template('login.html', shop_types=shop_types,
-                               error='Login failed! Phone & Password do not match or Phone does not exist.')
-    
-    def _render(self, tab='login', error=None, **extra):
-        shop_types = MyShops(self.db).fetch_shop_types()
-        return render_template('login.html', shop=None, shop_types=shop_types, error=error, tab=tab, **extra)
+
+        return render_template(
+            'login.html',
+            shop=None,
+            shop_types=shop_types,
+            error=error,
+            message=message,
+            tab=tab,
+            **extra
+        )
 
     def register_page(self):
-        """Stand-alone registration page (GET shows the form, POST creates the company)."""
+        """Stand-alone registration page."""
         if request.method == 'POST':
             return self.register()
-        return self._render('register', ref=self.db.clean_referral_code(request.args.get('ref')))
+
+        return self._render(
+            'register',
+            ref=self.db.clean_referral_code(request.args.get('ref'))
+        )
 
     def register(self):
-        form         = request.form
-        current_date = datetime.now(pytz.timezone("Africa/Nairobi")).strftime('%Y-%m-%d')
-        ref_code     = self.db.clean_referral_code(form.get('referral_code'))   # stored upper case
+        form = request.form
 
-        # ── Validate BEFORE creating anything, so a bad form never leaves a half-made company ──
+        current_date = datetime.now(
+            pytz.timezone("Africa/Nairobi")
+        ).strftime('%Y-%m-%d')
+
+        ref_code = self.db.clean_referral_code(
+            form.get('referral_code')
+        )
+
         error = None
-        user_phone = form['user_phone'].strip()
-        if len(form['user_password']) < 4:
-            error = 'Password must be at least 4 characters.'
-        elif 'confirm_password' in form and form['confirm_password'] != form['user_password']:
-            error = 'Passwords do not match.'
-        elif self.db._fetch_one("SELECT 1 FROM users WHERE phone = %s", (user_phone,)):
-            error = 'That phone number is already registered. Please log in, or use Forgot password.'
-        elif ref_code and not self.db.get_agent_by_code(ref_code):
-            error = f'Referral code {ref_code} was not found. Check it with your agent, or leave it blank.'
-        if error:
-            return self._render('register', error=error, ref=ref_code, form=form)
 
-        # ── Create company structure ──────────────────────────────────────────
-        package    = self.db.get_package_by_id(1)
+        user_phone = self._normalize_phone(form.get('user_phone'))
+
+        if not user_phone:
+            error = 'Please enter a valid phone number.'
+
+        elif len(form['user_password']) < 4:
+            error = 'Password must be at least 4 characters.'
+
+        elif (
+            'confirm_password' in form
+            and form['confirm_password'] != form['user_password']
+        ):
+            error = 'Passwords do not match.'
+
+        elif self.db._fetch_one(
+            "SELECT 1 FROM users WHERE phone = %s",
+            (user_phone,)
+        ):
+            error = (
+                'That phone number is already registered. '
+                'Please log in, or use Forgot password.'
+            )
+
+        elif ref_code and not self.db.get_agent_by_code(ref_code):
+            error = (
+                f'Referral code {ref_code} was not found. '
+                'Check it with your agent, or leave it blank.'
+            )
+
+        if error:
+            return self._render(
+                'register',
+                error=error,
+                ref=ref_code,
+                form=form
+            )
+
+        # Create company structure
+        package = self.db.get_package_by_id(1)
         payment_id = self.db.save_payment(0, 0, 4)
         license_id = self.db.save_license(package, payment_id)
-        company_id = self.db.save_company(form['company_name'], license_id)
-        shop_id    = MyShops(self.db).add(
-                        form['shop_name'], form['shop_type_id'],
-                        company_id, form['shop_location'], created_by=0
-                     )
 
-        # ── Credit the referring agent (if a valid code was entered) ──────────
+        company_id = self.db.save_company(
+            form['company_name'],
+            license_id
+        )
+
+        shop_id = MyShops(self.db).add(
+            form['shop_name'],
+            form['shop_type_id'],
+            company_id,
+            form['shop_location'],
+            created_by=0
+        )
+
+        # Attach referring agent
         if ref_code:
             self.db.attach_referral(company_id, ref_code)
 
-        # ── Create or update user ─────────────────────────────────────────────
+        # Create or update user
         system_users = SystemUsers(self.db)
         user = system_users.get_by_phone(user_phone)
 
         if user is None:
-            user_id = system_users.add(form['user_name'], user_phone, 1, shop_id, form['user_password'])
-            user    = system_users.get_by_id(user_id)
+            user_id = system_users.add(
+                form['user_name'],
+                user_phone,
+                1,
+                shop_id,
+                form['user_password']
+            )
+
+            user = system_users.get_by_id(user_id)
+
         else:
-            # BUG FIX: was referencing user_id before assignment when user already existed
-            system_users.update(user.id, form['user_name'], user_phone, 1, shop_id, password=form['user_password'])
+            system_users.update(
+                user.id,
+                form['user_name'],
+                user_phone,
+                1,
+                shop_id,
+                password=form['user_password']
+            )
+
             user = system_users.get_by_id(user.id)
 
-        # ── Seed shop data and load stock ─────────────────────────────────────
+        # Seed shop data
         login_user(user)
-        self.db.import_product_categories_template_data(shop_id, form['shop_type_id'])
-        self.db.import_products_template_data(shop_id, form['shop_type_id'])
-        DailyStockLoader().load(current_date, shop_id=shop_id)
+
+        self.db.import_product_categories_template_data(
+            shop_id,
+            form['shop_type_id']
+        )
+
+        self.db.import_products_template_data(
+            shop_id,
+            form['shop_type_id']
+        )
+
+        DailyStockLoader().load(
+            current_date,
+            shop_id=shop_id
+        )
 
         return self._redirect_with_jwt(user, 'dashboard')
-    
+
     def reset_password(self):
-        phone    = request.form['phone']
-        password = str(random.randint(1000, 9999))
-        # TODO: replace print with SMS dispatch
-        print(f"Reset password for {phone}: {password}")
-        SystemUsers(self.db).reset_password(phone, password, 0)
-        shop_types = MyShops(self.db).fetch_shop_types()
-        return render_template('login.html', shop=None, shop_types=shop_types, error=None)
-     
+        phone = self._normalize_phone(request.form.get('phone'))
+
+        if not phone:
+            return self._render(
+                'login',
+                error='Please enter a valid phone number.'
+            )
+
+        # Check whether this phone number is registered
+        user_exists = self.db._fetch_one(
+            "SELECT 1 FROM users WHERE phone = %s",
+            (phone,)
+        )
+
+        if not user_exists:
+            return self._render(
+                'login',
+                error='No EasyStock account was found with that phone number.'
+            )
+
+        # Generate a temporary 4-digit password
+        password = str(secrets.randbelow(9000) + 1000)
+
+        message = (
+            "*EasyStock Password Reset*\n\n"
+            
+            "Log in to your EasyStock account using this password.\n\n"
+            f"Phone: *{phone}*\n"
+            f"Password: *{password}*\n\n"
+            "Once logged in, go to Account Profile and change your password.\n\n"
+            "If you did not request this reset, please contact EasyStock support."
+        )
+
+        try:
+            # Update the password using the existing hashing mechanism
+            SystemUsers(self.db).reset_password(
+                phone,
+                password,
+                0
+            )
+
+            # Send temporary password through WhatsApp
+            WAHA().send_text(
+                f"254{phone[-9:]}",
+                message
+            )
+
+            return self._render(
+                'login',
+                message=(
+                    'Your temporary password has been sent to your '
+                    'WhatsApp number. Please check your WhatsApp.'
+                )
+            )
+
+        except Exception as e:
+            print(f"Password reset error: {e}")
+
+            return self._render(
+                'login',
+                error=(
+                    'We could not complete your password reset. '
+                    'Please try again or contact EasyStock support.'
+                )
+            )
+
     def __call__(self):
+
         if request.method == 'POST':
+
             action = request.form.get('action')
+
             if action == 'register':
                 return self.register()
+
             elif action == 'login':
                 return self.login()
+
             elif action == 'reset_password':
                 return self.reset_password()
 
-        shop_types = MyShops(self.db).fetch_shop_types()
-        return render_template('login.html', shop=None, shop_types=shop_types, error=None)
+        return self._render('login')
