@@ -11,7 +11,6 @@ load_dotenv()
 
 
 class Db():
-    # A connection that worked within this many seconds is trusted without a ping
     PING_EVERY = 20
 
     def __init__(self):
@@ -26,16 +25,13 @@ class Db():
         self._last_ok = time.monotonic()
 
     def ensure_connection(self):
-        # No connection yet, or it was closed
         if self.conn is None or self.conn.closed:
             self._connect()
             return
 
-        # Checked a moment ago: skip the network round trip
         if time.monotonic() - self._last_ok < self.PING_EVERY:
             return
 
-        # Otherwise check once, and reconnect if it is broken
         try:
             with self.conn.cursor() as cur:
                 cur.execute("SELECT 1")
@@ -48,7 +44,7 @@ class Db():
             self._connect()
 
     def _execute_write(self, query, params):
-        """DRY helper for INSERT/UPDATE that commits and returns the first column of the first row."""
+        """Execute INSERT/UPDATE and return the first column of the first row."""
         self.ensure_connection()
         with self.conn.cursor() as cursor:
             try:
@@ -98,9 +94,8 @@ class Db():
 
     def _notify_license_renewal_admins(self, license_id, package):
         """
-        Notify all administrators belonging to shops under the renewed license.
-
-        This is best-effort. Notification failures must never affect renewal.
+        Notify administrators belonging to shops under the renewed license.
+        Best-effort: notification failures never affect the renewal.
         """
         try:
             admins = self._fetch_all(
@@ -120,23 +115,10 @@ class Db():
                 print(f"No administrators found for license {license_id}")
                 return
 
-            
-            # Import lazily so WAHA import problems cannot prevent db.py loading.
             from utils.waha import WAHA
-
             waha = WAHA()
 
             for admin in admins:
-                message = (
-                    "*EasyStock License Renewal Successful* 🎉\n\n"
-                    "Your EasyStock subscription has been renewed successfully.\n\n"
-                    f"*Company:* {admin[1]}\n"
-                    f"*Package:* {package.name}\n"
-                    f"*Validity:* {package.validity} days\n\n"
-                    "Thank you for continuing to use EasyStock.\n"
-                    "Keep managing your business with confidence!"
-                )
-
                 try:
                     raw_phone = str(admin[0])
                     phone = ''.join(filter(str.isdigit, raw_phone))
@@ -145,14 +127,21 @@ class Db():
                         print(f"Skipping invalid admin phone: {raw_phone}")
                         continue
 
-                    # Normalize to Kenya's international format.
                     recipient = f"254{phone[-9:]}"
+
+                    message = (
+                        "*EasyStock License Renewal Successful* 🎉\n\n"
+                        "Your EasyStock subscription has been renewed successfully.\n\n"
+                        f"*Company:* {admin[1]}\n"
+                        f"*Package:* {package.name}\n"
+                        f"*Validity:* {package.validity} days\n\n"
+                        "Thank you for continuing to use EasyStock.\n"
+                        "Keep managing your business with confidence!"
+                    )
 
                     waha.send_text(recipient, message)
 
-                    print(
-                        f"License renewal notification sent to {recipient}"
-                    )
+                    print(f"License renewal notification sent to {recipient}")
 
                 except Exception as e:
                     print(
@@ -167,9 +156,15 @@ class Db():
             )
 
     def update_license(self, license_id, package_id):
+        """
+        Legacy direct license update.
+        Payment webhooks should use process_subscription_payment instead.
+        """
         package = self.get_package_by_id(package_id)
 
-        # FIRST: Update and commit the license.
+        if not package:
+            raise ValueError(f"Package {package_id} not found")
+
         updated_id = self._execute_write(
             """
             UPDATE licenses
@@ -192,15 +187,104 @@ class Db():
             )
         )
 
-        # SECOND: Notify admins only after a successful renewal.
-        # Notification failures are caught and cannot undo the renewal.
         if updated_id:
-            self._notify_license_renewal_admins(
-                license_id,
-                package
-            )
+            self._notify_license_renewal_admins(license_id, package)
 
         return updated_id
+
+    def process_subscription_payment(
+        self, company_id, license_id, package_id, amount, reference
+    ):
+        """
+        Atomically:
+        1. Record the subscription payment.
+        2. Run the existing commission trigger.
+        3. Renew the license.
+
+        Duplicate payment references do not renew the license.
+        Admin notifications happen after the transaction commits.
+        """
+        package = self.get_package_by_id(package_id)
+
+        if not package:
+            raise ValueError(f"Package {package_id} not found")
+
+        self.ensure_connection()
+
+        with self.conn.cursor() as cursor:
+            try:
+                # Explicit transaction because this connection uses autocommit.
+                cursor.execute("BEGIN")
+
+                # Insert payment. Existing trigger awards the agent commission.
+                cursor.execute(
+                    """
+                    INSERT INTO subscription_payments
+                        (company_id, license_id, package_id, amount, reference)
+                    VALUES (%s, %s, %s, %s, %s)
+                    ON CONFLICT (reference) DO NOTHING
+                    RETURNING id
+                    """,
+                    (company_id, license_id, package_id, amount, reference)
+                )
+
+                payment_row = cursor.fetchone()
+
+                # Duplicate receipt: no renewal and no commission.
+                if not payment_row:
+                    cursor.execute("COMMIT")
+                    print(f"Duplicate subscription payment ignored: {reference}")
+                    return None
+
+                payment_id = payment_row[0]
+
+                # Renew only after a new payment has been inserted.
+                cursor.execute(
+                    """
+                    UPDATE licenses
+                    SET
+                        package_id = %s,
+                        expires_at = CASE
+                            WHEN expires_at > CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi'
+                            THEN expires_at + INTERVAL %s
+                            ELSE CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi' + INTERVAL %s
+                        END,
+                        updated_at = CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi'
+                    WHERE id = %s
+                    RETURNING id
+                    """,
+                    (
+                        package_id,
+                        f'+{package.validity} DAYS',
+                        f'+{package.validity} DAYS',
+                        license_id
+                    )
+                )
+
+                updated_license = cursor.fetchone()
+
+                if not updated_license:
+                    raise ValueError(
+                        f"License {license_id} not found. "
+                        "Payment transaction cancelled."
+                    )
+
+                # Commit payment, commission trigger and license renewal together.
+                cursor.execute("COMMIT")
+
+            except Exception as e:
+                try:
+                    cursor.execute("ROLLBACK")
+                except Exception:
+                    pass
+
+                print(f"Subscription payment processing error: {e}")
+                raise
+
+        # Notify admins only after successful commit.
+        self._notify_license_renewal_admins(license_id, package)
+
+        return payment_id
 
     def save_company(self, name, license_id):
         return self._execute_write(
@@ -258,7 +342,10 @@ class Db():
 
     def get_package_by_id(self, id):
         row = self._fetch_one(
-            "SELECT id, name, amount, description, color, validity, pay FROM packages WHERE id = %s",
+            """
+            SELECT id, name, amount, description, color, validity, pay
+            FROM packages WHERE id = %s
+            """,
             (id,)
         )
         return Package(*row) if row else None
@@ -323,8 +410,7 @@ class Db():
                 print(f"Error loading products: {e}")
 
     # ------------------------------------------------------------------
-    # Agents / referral programme (tables live in the shared DB, created by
-    # the EasyStockAgents repo: sql/agents_schema.sql)
+    # Agents / referral programme
     # ------------------------------------------------------------------
 
     @staticmethod
@@ -339,7 +425,11 @@ class Db():
             return None
         try:
             return self._fetch_one(
-                "SELECT id, name, referral_code FROM agents WHERE UPPER(referral_code) = %s AND status = 'ACTIVE'",
+                """
+                SELECT id, name, referral_code
+                FROM agents
+                WHERE UPPER(referral_code) = %s AND status = 'ACTIVE'
+                """,
                 (code,)
             )
         except Exception as e:
@@ -366,7 +456,7 @@ class Db():
             return None
 
     def set_company_referral(self, company_id, code):
-        """Admin: set or change the agent a company is credited to. Returns the agent row or None."""
+        """Admin: set or change the agent a company is credited to."""
         agent = self.get_agent_by_code(code)
         if not agent:
             return None
@@ -375,7 +465,8 @@ class Db():
             INSERT INTO agent_referrals (agent_id, company_id, referral_code)
             VALUES (%s, %s, %s)
             ON CONFLICT (company_id)
-            DO UPDATE SET agent_id = EXCLUDED.agent_id, referral_code = EXCLUDED.referral_code
+            DO UPDATE SET agent_id = EXCLUDED.agent_id,
+                          referral_code = EXCLUDED.referral_code
             RETURNING id
             """,
             (agent[0], company_id, agent[2])
@@ -390,11 +481,11 @@ class Db():
         return row[0] if row else None
 
     def record_subscription_payment(self, company_id, license_id, package_id, amount, reference):
-        """One row per paid subscription. A database trigger turns it into the agent's commission.
-        A repeated reference is ignored, so the same payment can never pay an agent twice."""
+        """Record one payment. Existing trigger handles agent commission."""
         return self._execute_write(
             """
-            INSERT INTO subscription_payments (company_id, license_id, package_id, amount, reference)
+            INSERT INTO subscription_payments
+                (company_id, license_id, package_id, amount, reference)
             VALUES (%s, %s, %s, %s, %s)
             ON CONFLICT (reference) DO NOTHING
             RETURNING id
@@ -409,7 +500,6 @@ class Db():
         next_month = (current_date + timedelta(days=31)).replace(day=1)
         partition_name = f"stock_{current_date.year}_{current_date.month:02d}"
 
-        # Partition names can't be parameterised in psycopg2 — values are datetime-derived so interpolation is safe here
         query = f"""
             CREATE TABLE IF NOT EXISTS {partition_name} PARTITION OF stock
             FOR VALUES FROM ('{current_date.strftime("%Y-%m-%d")}')
