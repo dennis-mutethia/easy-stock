@@ -30,20 +30,24 @@
 
 {% if insights %}
 <div class="container-fluid card">
-    <div style="font-size: x-small; padding: 6px 0;">
-        <div style="font-weight: bold; letter-spacing: 1px; margin-bottom: 4px;">
-            ✨ AI INSIGHTS
-        </div>
+    <style>
+        .ai-ins { font-size: x-small; padding: 6px 0; }
+        .ai-ins .ai-title { font-weight: bold; letter-spacing: 1px; margin-bottom: 4px; }
+        .ai-ins .ai-block { margin-bottom: 6px; }
+        .ai-ins ul { margin: 2px 0 0 0; padding-left: 18px; }
+    </style>
+    <div class="ai-ins">
+        <div class="ai-title">✨ AI INSIGHTS</div>
 
         {% if insights.low %}
-        <div style="margin-bottom: 4px;">
+        <div class="ai-block">
             <b>📉 Running low ({{ insights.low_count }})</b>
-            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+            <ul>
                 {% for l in insights.low %}
                 <li>
-                    {{ l.item }}: {{ helper.format_number(l.closing) }} left, {{ l.label }}
+                    {{ l.item }}: <b>{{ helper.format_number(l.closing) }}</b> left, <b>{{ l.label }}</b>
                     {% if l.reorder > 0 %}
-                    &mdash; reorder ~{{ l.reorder }} to cover {{ insights.cover_days }} days
+                    &mdash; reorder ~<b>{{ l.reorder }}</b> to cover {{ insights.cover_days }} days
                     {% endif %}
                 </li>
                 {% endfor %}
@@ -52,29 +56,34 @@
         {% endif %}
 
         {% if insights.issue_count > 0 %}
-        <div style="margin-bottom: 4px;">
+        <div class="ai-block">
             <b>⚠️ Check stock counts ({{ insights.issue_count }})</b>
-            <div>
-                Closing stock is higher than opening + additions for
-                {{ insights.issue_items | join(', ') }}{% if insights.issue_count > 3 %} and {{ insights.issue_count - 3 }} more{% endif %}.
-                Possible miscount or a missing addition.
-            </div>
+            <ul>
+                <li>Closing stock is higher than opening + additions for:</li>
+                {% for item in insights.issue_items %}
+                <li><b>{{ item }}</b></li>
+                {% endfor %}
+                {% if insights.issue_count > 3 %}
+                <li>and <b>{{ insights.issue_count - 3 }}</b> more</li>
+                {% endif %}
+                <li>Possible miscount or a missing addition</li>
+            </ul>
         </div>
         {% endif %}
 
         {% if insights.slow %}
-        <div style="margin-bottom: 4px;">
+        <div class="ai-block">
             <b>🐢 Not moving in 7 days ({{ insights.slow_count }})</b>
-            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+            <ul>
                 {% for s in insights.slow %}
-                <li>{{ s.item }}: {{ helper.format_number(s.closing) }} in stock</li>
+                <li>{{ s.item }}: <b>{{ helper.format_number(s.closing) }}</b> in stock</li>
                 {% endfor %}
             </ul>
         </div>
         {% endif %}
 
         {% if not insights.low and insights.issue_count == 0 and not insights.slow %}
-        <div>✅ No stock issues spotted.</div>
+        <div class="ai-block">✅ No stock issues spotted.</div>
         {% endif %}
     </div>
 </div>
