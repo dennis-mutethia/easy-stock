@@ -105,13 +105,12 @@ class Db():
         try:
             admins = self._fetch_all(
                 """
-                SELECT DISTINCT u.phone
+                SELECT DISTINCT u.phone, c.name
                 FROM users u
                 JOIN shops s ON s.id = u.shop_id
                 JOIN companies c ON c.id = s.company_id
                 WHERE c.license_id = %s
-                  AND u.user_level_id <
-= 1
+                  AND u.user_level_id <= 1
                   AND u.phone IS NOT NULL
                 """,
                 (license_id,)
@@ -124,6 +123,7 @@ class Db():
             message = (
                 "*EasyStock License Renewal Successful* 🎉\n\n"
                 "Your EasyStock subscription has been renewed successfully.\n\n"
+                f"*Company:* {admin[1}\n"
                 f"*Package:* {package.name}\n"
                 f"*Validity:* {package.validity} days\n\n"
                 "Thank you for continuing to use EasyStock.\n"
