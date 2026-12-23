@@ -300,6 +300,10 @@ def download_android():
 def handle_webhook_mpesa():
     return mpesa(db)
 
+@app.route('/offline', methods=['GET'])
+def offline():
+    return render_template('offline.html')
+
 
 if __name__ == '__main__':
     debug_mode = os.getenv('IS_DEBUG', False) in ['True', '1', 't']
