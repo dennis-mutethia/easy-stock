@@ -110,7 +110,8 @@ class Db():
                 JOIN shops s ON s.id = u.shop_id
                 JOIN companies c ON c.id = s.company_id
                 WHERE c.license_id = %s
-                  AND u.user_level_id = 1
+                  AND u.user_level_id <
+= 1
                   AND u.phone IS NOT NULL
                 """,
                 (license_id,)
