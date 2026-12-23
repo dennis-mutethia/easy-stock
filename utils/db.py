@@ -123,7 +123,7 @@ class Db():
             message = (
                 "*EasyStock License Renewal Successful* 🎉\n\n"
                 "Your EasyStock subscription has been renewed successfully.\n\n"
-                f"*Company:* {admin[1}\n"
+                f"*Company:* {admin[1]}\n"
                 f"*Package:* {package.name}\n"
                 f"*Validity:* {package.validity} days\n\n"
                 "Thank you for continuing to use EasyStock.\n"
