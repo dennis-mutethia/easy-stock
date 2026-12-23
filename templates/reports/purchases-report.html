@@ -22,97 +22,113 @@
 </div>
 
 {% if insights %}
+{% set fc = helper.format_number_with_commas %}
+{% set fn = helper.format_number %}
 <div class="container-fluid card">
-    <div style="font-size: x-small; padding: 6px 0;">
-        <div style="font-weight: bold; letter-spacing: 1px; margin-bottom: 4px;">
-            ✨ AI INSIGHTS
-        </div>
+    <style>
+        .ai-ins { font-size: x-small; padding: 6px 0; }
+        .ai-ins .ai-title { font-weight: bold; letter-spacing: 1px; margin-bottom: 4px; }
+        .ai-ins .ai-block { margin-bottom: 6px; }
+        .ai-ins ul { margin: 2px 0 0 0; padding-left: 18px; }
+    </style>
+    <div class="ai-ins">
+        <div class="ai-title">✨ AI INSIGHTS</div>
 
-        <div style="margin-bottom: 4px;">
-            <b>🛒 Purchases: KShs.{{ helper.format_number_with_commas(helper.format_number(insights.total)) }}</b>
-            ({{ insights.item_count }} item{{ 's' if insights.item_count != 1 }})
-            {% if insights.change_label %}
-            <div>
-                {{ insights.change_label }} vs usual purchase day
-                {% if insights.change_pct >= 0 %}⬆️{% else %}⬇️{% endif %}
-                (usual KShs.{{ helper.format_number_with_commas(helper.format_number(insights.usual)) }},
-                last {{ insights.days_used }} purchase days)
-            </div>
-            {% endif %}
+        <div class="ai-block">
+            <b>🛒 Purchases: KShs.{{ fc(fn(insights.total)) }}</b>
+            <ul>
+                <li><b>{{ insights.item_count }}</b> item{{ 's' if insights.item_count != 1 }} bought</li>
+                {% if insights.change_label %}
+                <li>
+                    <b>{{ insights.change_label }}</b>
+                    {% if insights.change_pct >= 0 %}⬆️{% else %}⬇️{% endif %}
+                    vs your usual purchase day
+                </li>
+                <li>
+                    Usual purchase day <b>KShs.{{ fc(fn(insights.usual)) }}</b>
+                    (last {{ insights.days_used }} purchase days)
+                </li>
+                {% endif %}
+            </ul>
         </div>
 
         {% if insights.changes %}
-        <div style="margin-bottom: 4px;">
+        <div class="ai-block">
             <b>💲 Price changes since last purchase ({{ insights.change_count }})</b>
-            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+            <ul>
                 {% for c in insights.changes %}
                 <li>
-                    {{ c.name }}: {{ helper.format_number(c.prev) }} &rarr; {{ helper.format_number(c.now) }}
-                    ({{ '%+d' | format(c.pct) }}%)
+                    {{ c.name }}: {{ fn(c.prev) }} &rarr; <b>{{ fn(c.now) }}</b>
+                    (<b>{{ '%+d' | format(c.pct) }}%</b>)
                     {% if c.direction == 'up' %}⬆️{% else %}⬇️{% endif %}
-                    &mdash; KShs.{{ helper.format_number_with_commas(helper.format_number(c.impact)) }}
+                    &mdash; <b>KShs.{{ fc(fn(c.impact)) }}</b>
                     {{ 'extra' if c.direction == 'up' else 'saved' }}
                 </li>
                 {% endfor %}
+                {% if insights.extra_cost > 0 %}
+                <li>
+                    Price increases on <b>{{ insights.increase_count }}</b> item{{ 's' if insights.increase_count != 1 }}
+                    added about <b>KShs.{{ fc(fn(insights.extra_cost)) }}</b> to this purchase
+                </li>
+                {% endif %}
             </ul>
-            {% if insights.extra_cost > 0 %}
-            <div>
-                Price increases on {{ insights.increase_count }} item{{ 's' if insights.increase_count != 1 }}
-                added about KShs.{{ helper.format_number_with_commas(helper.format_number(insights.extra_cost)) }}
-                to this purchase.
-            </div>
-            {% endif %}
         </div>
         {% endif %}
 
         {% if insights.below_cost %}
-        <div style="margin-bottom: 4px;">
+        <div class="ai-block">
             <b>🚨 Selling below cost ({{ insights.below_cost_count }})</b>
-            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+            <ul>
                 {% for b in insights.below_cost %}
                 <li>
-                    {{ b.name }}: bought at {{ helper.format_number(b.cost) }},
-                    selling at {{ helper.format_number(b.sell) }}
+                    {{ b.name }}: bought at <b>{{ fn(b.cost) }}</b>,
+                    selling at <b>{{ fn(b.sell) }}</b>
                 </li>
                 {% endfor %}
+                <li>Review these selling prices</li>
             </ul>
-            <div>Review these selling prices.</div>
         </div>
         {% endif %}
 
         {% if insights.thin %}
-        <div style="margin-bottom: 4px;">
+        <div class="ai-block">
             <b>⚠️ Thin margin, under {{ insights.thin_margin_pct }}% ({{ insights.thin_count }})</b>
-            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+            <ul>
                 {% for t in insights.thin %}
                 <li>
-                    {{ t.name }}: cost {{ helper.format_number(t.cost) }},
-                    selling {{ helper.format_number(t.sell) }} ({{ t.margin_pct }}% margin)
+                    {{ t.name }}: cost <b>{{ fn(t.cost) }}</b>,
+                    selling <b>{{ fn(t.sell) }}</b>
+                    (<b>{{ t.margin_pct }}%</b> margin)
                 </li>
                 {% endfor %}
             </ul>
         </div>
         {% endif %}
 
-        <div>
+        {% if insights.top_categories %}
+        <div class="ai-block">
             <b>📊 Where the money went</b>
-            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+            <ul>
                 {% for c in insights.top_categories %}
                 <li>
-                    {{ c.name }}: KShs.{{ helper.format_number_with_commas(helper.format_number(c.amount)) }}
-                    ({{ c.pct }}%)
+                    {{ c.name }}: <b>KShs.{{ fc(fn(c.amount)) }}</b>
+                    (<b>{{ c.pct }}%</b>)
                 </li>
                 {% endfor %}
             </ul>
-            {% if insights.top_items %}
-            <div style="margin-top: 2px;">
-                Biggest items:
-                {% for i in insights.top_items %}
-                {{ i.name }} ({{ i.pct }}%){{ ', ' if not loop.last }}
-                {% endfor %}
-            </div>
-            {% endif %}
         </div>
+        {% endif %}
+
+        {% if insights.top_items %}
+        <div class="ai-block">
+            <b>📦 Biggest items</b>
+            <ul>
+                {% for i in insights.top_items %}
+                <li>{{ i.name }}: <b>{{ i.pct }}%</b> of the purchase</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endif %}
