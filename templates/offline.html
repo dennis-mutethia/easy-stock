@@ -157,43 +157,49 @@
 
     </div>
 
-    <script>
-        // Where to go once the connection is back. Change this if the app address changes.
-        var APP_URL = 'https://app.easystock.co.ke';
+<script>
+    function goBackToApp() {
+        // Reload the current page inside the Median WebView
+        window.location.reload();
+    }
 
-        function goBackToApp() {
-            window.location.href = APP_URL;
-        }
+    function markConnected() {
+        var dot = document.getElementById('statusDot');
 
-        function markConnected() {
-            var dot = document.getElementById('statusDot');
-            dot.style.background = '#4ade80';
-            dot.style.animation = 'none';
-            document.getElementById('statusLabel').textContent = 'Connected';
-            document.getElementById('statusText').textContent = 'Connection restored. Opening EasyStock...';
-            setTimeout(goBackToApp, 800);
-        }
+        dot.style.background = '#4ade80';
+        dot.style.animation = 'none';
 
-        function retryConnection() {
-            var btn = document.getElementById('retryBtn');
-            var statusText = document.getElementById('statusText');
+        document.getElementById('statusLabel').textContent = 'Connected';
 
-            btn.classList.add('spinning');
-            statusText.textContent = 'Checking connection...';
+        document.getElementById('statusText').textContent =
+            'Connection restored. Opening EasyStock...';
 
-            setTimeout(function () {
-                btn.classList.remove('spinning');
-                if (navigator.onLine) {
-                    markConnected();
-                } else {
-                    statusText.textContent = 'Still offline. Please check your connection.';
-                }
-            }, 1500);
-        }
+        setTimeout(goBackToApp, 800);
+    }
 
-        // Go back automatically when the phone gets a connection again
-        window.addEventListener('online', markConnected);
-    </script>
+    function retryConnection() {
+        var btn = document.getElementById('retryBtn');
+        var statusText = document.getElementById('statusText');
+
+        btn.classList.add('spinning');
+        statusText.textContent = 'Checking connection...';
+
+        setTimeout(function () {
+            btn.classList.remove('spinning');
+
+            if (navigator.onLine) {
+                markConnected();
+            } else {
+                statusText.textContent =
+                    'Still offline. Please check your connection.';
+            }
+        }, 1500);
+    }
+
+    // Automatically reload when connectivity returns
+    window.addEventListener('online', markConnected);
+</script>
+
 </body>
 
 </html>
