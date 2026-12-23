@@ -93,7 +93,7 @@
 
         {% if insights.best %}
         <div class="ai-block">
-            <b>🏆 Best and weakest days</b>
+            <b>🏆 Best and Weakest days [Profits/Losses]</b>
             <ul>
                 <li>
                     Best day: {{ insights.best.label }}
@@ -111,7 +111,7 @@
 
         {% if insights.spikes %}
         <div class="ai-block">
-            <b>💸 High expense days</b>
+            <b>💸 High Expense days</b>
             <ul>
                 <li>Average day <b>KShs.{{ fc(fn(insights.avg_expenses)) }}</b></li>
                 {% for s in insights.spikes %}
@@ -123,7 +123,7 @@
 
         {% if insights.weekday %}
         <div class="ai-block">
-            <b>📅 Weekday pattern</b>
+            <b>📅 Weekday pattern [Profits/Losses]</b>
             <ul>
                 <li>
                     Strongest day: <b>{{ insights.weekday.best }}</b>
