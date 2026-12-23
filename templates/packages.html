@@ -39,7 +39,7 @@
 }
         </style>
         <div class="col-12">
-            <div class="alert alert-{{ 'danger' if current_user.license.validity <=3 else 'success' }}" role="alert">
+            <div class="alert alert-{{ 'danger' if current_user.license.validity <=3 else ('warning' if current_user.license.validity <=7 else 'success') }}" role="alert">
                 <h4 class="alert-heading text-center">Your Current License Details</h4>
                 <table class="table-bordered table-condensed">
                     <tbody>
