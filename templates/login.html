@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html dir="ltr" lang="en">
 {% include 'head.html' %}
@@ -8,155 +9,428 @@
     {% include 'preloader.html' %}
 
     <style>
-        body.es-auth .auth-tabs { display: flex; gap: 6px; margin-bottom: 16px; padding: 3px; background: #e7f0ee; border-radius: 12px; }
-        body.es-auth .auth-tabs a { flex: 1; padding: 9px 0; border-radius: 10px; text-align: center; font-weight: 700; font-size: 14px; color: var(--ink-2); }
-        body.es-auth .auth-tabs a.on { background: var(--surface); color: var(--brand-deep); box-shadow: var(--shadow); }
-        body.es-auth .auth-box.wide { max-width: 440px; }
-        body.es-auth .auth-hint { margin-top: 4px; font-size: 12.5px; color: var(--ink-3); }
-        body.es-auth .auth-hint.ok { color: var(--gain); font-weight: 600; }
-        body.es-auth .auth-hint.bad { color: var(--loss); font-weight: 600; }
-        body.es-auth #referral_code { text-transform: uppercase; }
-        body.es-auth .auth-section { margin: 4px 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+        body.es-auth .auth-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+            padding: 3px;
+            background: #e7f0ee;
+            border-radius: 12px;
+        }
+
+        body.es-auth .auth-tabs a {
+            flex: 1;
+            padding: 9px 0;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--ink-2);
+        }
+
+        body.es-auth .auth-tabs a.on {
+            background: var(--surface);
+            color: var(--brand-deep);
+            box-shadow: var(--shadow);
+        }
+
+        body.es-auth .auth-box.wide {
+            max-width: 440px;
+        }
+
+        body.es-auth .auth-hint {
+            margin-top: 4px;
+            font-size: 12.5px;
+            color: var(--ink-3);
+        }
+
+        body.es-auth .auth-hint.ok {
+            color: var(--gain);
+            font-weight: 600;
+        }
+
+        body.es-auth .auth-hint.bad {
+            color: var(--loss);
+            font-weight: 600;
+        }
+
+        body.es-auth #referral_code {
+            text-transform: uppercase;
+        }
+
+        body.es-auth .auth-section {
+            margin: 4px 0 10px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--ink-3);
+        }
+
+        body.es-auth .reset-info {
+            display: block;
+            padding: 12px;
+            background: #e8f7ee;
+            border-radius: 8px;
+            color: #245b3b;
+            line-height: 1.7;
+        }
+
+        body.es-auth .auth-forgot {
+            font-weight: 600;
+            cursor: pointer;
+        }
     </style>
 
     <div class="auth-wrapper d-flex no-block justify-content-center align-items-center">
         <div class="auth-box {{ 'wide' if tab == 'register' }}">
             <div id="login-wrapper">
+
                 <div class="auth-brand text-center">
                     <img src="{{ url_for('static', filename='images/logo.png') }}"
                         alt="EasyStock" class="light-logo" />
+
                     <h1 class="auth-title">EasyStock</h1>
-                    <p class="auth-sub">{{ 'Log in to manage your shop' if tab == 'login' else 'Create your company account' }}</p>
+
+                    <p class="auth-sub">
+                        {{ 'Log in to manage your shop' if tab == 'login' else 'Create your company account' }}
+                    </p>
                 </div>
 
                 <div class="auth-tabs">
-                    <a href="{{ url_for('login') }}" class="{{ 'on' if tab == 'login' }}">Log in</a>
-                    <a href="{{ url_for('register') }}" class="{{ 'on' if tab == 'register' }}">Register</a>
+                    <a href="{{ url_for('login') }}"
+                        class="{{ 'on' if tab == 'login' }}">
+                        Log in
+                    </a>
+
+                    <a href="{{ url_for('register') }}"
+                        class="{{ 'on' if tab == 'register' }}">
+                        Register
+                    </a>
                 </div>
 
                 {% if error %}
-                <div class="auth-error" role="alert">{{ error }}</div>
+                <div class="auth-error" role="alert">
+                    {{ error }}
+                </div>
+                {% endif %}
+
+                {% if message %}
+                <div class="auth-hint ok reset-info" role="status">
+                    <i class="fas fa-check-circle"></i>
+                    {{ message }}
+                </div>
                 {% endif %}
 
                 {% if tab == 'login' %}
-                <!-- Login Form -->
-                <form class="form-horizontal" id="login-form" name="loginform" method="POST" action="{{ url_for('login') }}">
+
+                <!-- LOGIN FORM -->
+                <form class="form-horizontal"
+                    id="login-form"
+                    name="loginform"
+                    method="POST"
+                    action="{{ url_for('login') }}">
+
                     <div class="auth-field">
-                        <label class="auth-label" for="phone">Phone number</label>
-                        <input name="phone" id="phone" type="tel" class="form-control form-control-lg"
-                            placeholder="Phone number" aria-label="Phone" required inputmode="tel" autocomplete="username" />
+                        <label class="auth-label" for="phone">
+                            Phone number
+                        </label>
+
+                        <input
+                            name="phone"
+                            id="phone"
+                            type="tel"
+                            class="form-control form-control-lg"
+                            placeholder="Phone number"
+                            aria-label="Phone"
+                            required
+                            inputmode="tel"
+                            autocomplete="username"
+                        />
                     </div>
 
                     <div class="auth-field">
-                        <label class="auth-label" for="password">Password</label>
-                        <input name="password" id="password" type="password" class="form-control form-control-lg"
-                            placeholder="Password" aria-label="Password" required autocomplete="current-password" />
+                        <label class="auth-label" for="password">
+                            Password
+                        </label>
+
+                        <input
+                            name="password"
+                            id="password"
+                            type="password"
+                            class="form-control form-control-lg"
+                            placeholder="Password"
+                            aria-label="Password"
+                            required
+                            autocomplete="current-password"
+                        />
                     </div>
 
-                    <button class="btn btn-success auth-submit" type="submit" name="action" value="login">
+                    <button
+                        class="btn btn-success auth-submit"
+                        type="submit"
+                        name="action"
+                        value="login">
                         Log in to my shop
                     </button>
+
                 </form>
 
                 <div class="auth-links">
-                    <a class="auth-forgot" data-toggle="modal" data-target="#resetModal" href="#">
+                    <a
+                        class="auth-forgot"
+                        data-toggle="modal"
+                        data-target="#resetModal"
+                        href="#">
                         Forgot password?
                     </a>
                 </div>
 
                 {% else %}
-                <!-- Registration Form -->
-                <form method="POST" action="{{ url_for('register') }}" class="form-horizontal" id="register-form">
-                    <div class="auth-section">Your business</div>
+
+                <!-- REGISTRATION FORM -->
+                <form
+                    method="POST"
+                    action="{{ url_for('register') }}"
+                    class="form-horizontal"
+                    id="register-form">
+
+                    <div class="auth-section">
+                        Your business
+                    </div>
 
                     <div class="auth-field">
-                        <label class="auth-label" for="company_name">Company name</label>
-                        <input required type="text" name="company_name" id="company_name" class="form-control form-control-lg"
-                            placeholder="Enter Company Name" autocomplete="organization" value="{{ f.get('company_name', '') }}" />
+                        <label class="auth-label" for="company_name">
+                            Company name
+                        </label>
+
+                        <input
+                            required
+                            type="text"
+                            name="company_name"
+                            id="company_name"
+                            class="form-control form-control-lg"
+                            placeholder="Enter Company Name"
+                            autocomplete="organization"
+                            value="{{ f.get('company_name', '') }}"
+                        />
                     </div>
+
                     <div class="auth-field">
-                        <label class="auth-label" for="shop_name">Shop / branch name</label>
-                        <input required type="text" name="shop_name" id="shop_name" class="form-control form-control-lg"
-                            placeholder="Enter Shop/Branch Name" value="{{ f.get('shop_name', '') }}" />
+                        <label class="auth-label" for="shop_name">
+                            Shop / branch name
+                        </label>
+
+                        <input
+                            required
+                            type="text"
+                            name="shop_name"
+                            id="shop_name"
+                            class="form-control form-control-lg"
+                            placeholder="Enter Shop/Branch Name"
+                            value="{{ f.get('shop_name', '') }}"
+                        />
                     </div>
+
                     <div class="auth-field">
-                        <label class="auth-label" for="shop_location">Shop / branch location</label>
-                        <input required type="text" name="shop_location" id="shop_location" class="form-control form-control-lg"
-                            placeholder="Enter Shop/Branch Location" value="{{ f.get('shop_location', '') }}" />
+                        <label class="auth-label" for="shop_location">
+                            Shop / branch location
+                        </label>
+
+                        <input
+                            required
+                            type="text"
+                            name="shop_location"
+                            id="shop_location"
+                            class="form-control form-control-lg"
+                            placeholder="Enter Shop/Branch Location"
+                            value="{{ f.get('shop_location', '') }}"
+                        />
                     </div>
+
                     <div class="auth-field">
-                        <label class="auth-label" for="shop_type_id">Shop type</label>
-                        <select required name="shop_type_id" id="shop_type_id" class="form-control form-control-lg">
-                            <option value="" disabled {{ 'selected' if not f.get('shop_type_id') }}>Select Shop Type</option>
+                        <label class="auth-label" for="shop_type_id">
+                            Shop type
+                        </label>
+
+                        <select
+                            required
+                            name="shop_type_id"
+                            id="shop_type_id"
+                            class="form-control form-control-lg">
+
+                            <option value="" disabled
+                                {{ 'selected' if not f.get('shop_type_id') }}>
+                                Select Shop Type
+                            </option>
+
                             {% for shop_type in shop_types %}
-                            <option value="{{ shop_type.id }}" {{ 'selected' if f.get('shop_type_id') == shop_type.id|string }}>{{ shop_type.name }}</option>
+                            <option
+                                value="{{ shop_type.id }}"
+                                {{ 'selected' if f.get('shop_type_id') == shop_type.id|string }}>
+                                {{ shop_type.name }}
+                            </option>
                             {% endfor %}
+
                         </select>
                     </div>
 
-                    <div class="auth-section" style="margin-top: 18px">Your login</div>
-
-                    <div class="auth-field">
-                        <label class="auth-label" for="user_name">Your name</label>
-                        <input required type="text" name="user_name" id="user_name" class="form-control form-control-lg"
-                            placeholder="Enter Your Name" autocomplete="name" value="{{ f.get('user_name', '') }}" />
-                    </div>
-                    <div class="auth-field">
-                        <label class="auth-label" for="user_phone">Your phone number</label>
-                        <input required type="tel" name="user_phone" id="user_phone" inputmode="tel" class="form-control form-control-lg"
-                            placeholder="Enter Your Phone" autocomplete="tel" value="{{ f.get('user_phone', '') }}" />
-                    </div>
-                    <div class="auth-field">
-                        <label class="auth-label" for="user_password">Password</label>
-                        <input required type="password" name="user_password" id="user_password" minlength="4" class="form-control form-control-lg"
-                            placeholder="Create a Password" autocomplete="new-password" />
-                    </div>
-                    <div class="auth-field">
-                        <label class="auth-label" for="confirm_password">Confirm password</label>
-                        <input required type="password" name="confirm_password" id="confirm_password" minlength="4" class="form-control form-control-lg"
-                            placeholder="Repeat the Password" autocomplete="new-password" />
+                    <div class="auth-section" style="margin-top: 18px">
+                        Your login
                     </div>
 
                     <div class="auth-field">
-                        <label class="auth-label" for="referral_code">Referral code <span style="font-weight: 400">(optional)</span></label>
-                        <input type="text" name="referral_code" id="referral_code" maxlength="20" class="form-control form-control-lg"
-                            placeholder="Code from your EasyStock agent" autocapitalize="characters" autocomplete="off"
-                            value="{{ ref or f.get('referral_code', '') }}" />
+                        <label class="auth-label" for="user_name">
+                            Your name
+                        </label>
+
+                        <input
+                            required
+                            type="text"
+                            name="user_name"
+                            id="user_name"
+                            class="form-control form-control-lg"
+                            placeholder="Enter Your Name"
+                            autocomplete="name"
+                            value="{{ f.get('user_name', '') }}"
+                        />
+                    </div>
+
+                    <div class="auth-field">
+                        <label class="auth-label" for="user_phone">
+                            Your phone number
+                        </label>
+
+                        <input
+                            required
+                            type="tel"
+                            name="user_phone"
+                            id="user_phone"
+                            inputmode="tel"
+                            class="form-control form-control-lg"
+                            placeholder="Enter Your Phone"
+                            autocomplete="tel"
+                            value="{{ f.get('user_phone', '') }}"
+                        />
+                    </div>
+
+                    <div class="auth-field">
+                        <label class="auth-label" for="user_password">
+                            Password
+                        </label>
+
+                        <input
+                            required
+                            type="password"
+                            name="user_password"
+                            id="user_password"
+                            minlength="4"
+                            class="form-control form-control-lg"
+                            placeholder="Create a Password"
+                            autocomplete="new-password"
+                        />
+                    </div>
+
+                    <div class="auth-field">
+                        <label class="auth-label" for="confirm_password">
+                            Confirm password
+                        </label>
+
+                        <input
+                            required
+                            type="password"
+                            name="confirm_password"
+                            id="confirm_password"
+                            minlength="4"
+                            class="form-control form-control-lg"
+                            placeholder="Repeat the Password"
+                            autocomplete="new-password"
+                        />
+                    </div>
+
+                    <div class="auth-field">
+                        <label class="auth-label" for="referral_code">
+                            Referral code
+                            <span style="font-weight: 400">(optional)</span>
+                        </label>
+
+                        <input
+                            type="text"
+                            name="referral_code"
+                            id="referral_code"
+                            maxlength="20"
+                            class="form-control form-control-lg"
+                            placeholder="Code from your EasyStock agent"
+                            autocapitalize="characters"
+                            autocomplete="off"
+                            value="{{ ref or f.get('referral_code', '') }}"
+                        />
+
                         <div class="auth-hint" id="referral-hint"></div>
                     </div>
 
-                    <button type="submit" id="register-button" name="action" value="register" class="btn btn-success auth-submit">
+                    <button
+                        type="submit"
+                        id="register-button"
+                        name="action"
+                        value="register"
+                        class="btn btn-success auth-submit">
                         Create my company
                     </button>
+
                 </form>
+
                 {% endif %}
+
             </div>
         </div>
     </div>
 
     {% if tab == 'login' %}
-    <!-- Password Reset Modal -->
-    <div class="modal fade" id="resetModal" tabindex="-1"
-        role="dialog" aria-labelledby="resetModalLabel" aria-hidden="true">
+
+    <!-- WHATSAPP PASSWORD RESET MODAL -->
+    <div
+        class="modal fade"
+        id="resetModal"
+        tabindex="-1"
+        role="dialog"
+        aria-labelledby="resetModalLabel"
+        aria-hidden="true">
 
         <div class="modal-dialog" role="document">
             <div class="modal-content">
 
-                <form method="POST" action="{{ url_for('login') }}" class="form-horizontal" id="reset-form">
+                <form
+                    method="POST"
+                    action="{{ url_for('login') }}"
+                    class="form-horizontal"
+                    id="reset-form">
 
                     <div class="modal-header text-center">
+
                         <h5 class="text-center" id="resetModalLabel">
-                            Enter Phone Number to Reset Password
+                            Reset Your EasyStock Password
                         </h5>
 
-                        <button type="button" class="close"
-                            data-dismiss="modal" aria-label="Close">&times;</button>
+                        <button
+                            type="button"
+                            class="close"
+                            data-dismiss="modal"
+                            aria-label="Close">
+                            &times;
+                        </button>
+
                     </div>
 
                     <div class="modal-body">
 
                         <div class="form-group row">
                             <div class="col-sm-12">
+
+                                <label for="reset-phone" class="auth-label">
+                                    Registered phone number
+                                </label>
+
                                 <input
                                     required
                                     type="tel"
@@ -164,26 +438,46 @@
                                     id="reset-phone"
                                     inputmode="tel"
                                     class="form-control input-sm"
-                                    placeholder="Enter Your Phone"
+                                    placeholder="e.g. 0712345678"
                                     autocomplete="tel"
                                 />
+
                             </div>
                         </div>
 
                         <div class="col-sm-12 text-center">
-                            <small style="color: black">
-                                A 4-digit Reset Code will be sent via SMS to the above Phone Number.
+
+                            <small style="color: black; line-height: 1.8">
+
+                                <i class="fab fa-whatsapp"
+                                    style="color: #25D366; font-size: 20px">
+                                </i>
+
                                 <br />
-                                Use that code as your temporary Password.
+
+                                A temporary 4-digit password will be sent
+                                to your WhatsApp number.
+
+                                <br /><br />
+
+                                Use this password to log in to EasyStock.
+
                                 <br />
-                                Once logged in, go to Account Profile and update your Password.
+
+                                Once logged in, go to Account Profile
+                                and update your password.
+
                             </small>
+
                         </div>
 
                     </div>
 
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-danger"
+
+                        <button
+                            type="button"
+                            class="btn btn-danger"
                             data-dismiss="modal">
                             Close
                         </button>
@@ -194,11 +488,16 @@
                             name="action"
                             value="reset_password"
                             class="btn btn-success">
-                            Send Reset Code
+
+                            <i class="fab fa-whatsapp"></i>
+                            Reset My Password
+
                         </button>
+
                     </div>
 
                 </form>
+
             </div>
         </div>
     </div>
@@ -208,46 +507,96 @@
     {% include 'footer.html' %}
 
     <script>
+
         {% if tab == 'register' %}
-        // Registration form: stop double submits, and confirm the referral code while typing
+
+        // Registration form: prevent double submissions
         $("#register-form").on("submit", function () {
-            var btn = $("#register-button").html("Creating Your Company...");
-            setTimeout(function () { btn.prop("disabled", true); }, 0);
+
+            var btn = $("#register-button")
+                .html("Creating Your Company...");
+
+            setTimeout(function () {
+                btn.prop("disabled", true);
+            }, 0);
+
         });
 
+        // Referral code validation
         (function () {
+
             var input = document.getElementById("referral_code");
             var hint = document.getElementById("referral-hint");
             var timer;
 
             function check() {
+
                 var code = input.value.trim().toUpperCase();
-                if (!code) { hint.className = "auth-hint"; hint.textContent = ""; return; }
-                fetch("{{ url_for('referral_check') }}?code=" + encodeURIComponent(code))
-                    .then(function (r) { return r.json(); })
-                    .then(function (d) {
-                        hint.className = "auth-hint " + (d.valid ? "ok" : "bad");
-                        hint.textContent = d.valid ? "Referred by " + d.agent : "Code not found";
+
+                if (!code) {
+                    hint.className = "auth-hint";
+                    hint.textContent = "";
+                    return;
+                }
+
+                fetch(
+                    "{{ url_for('referral_check') }}?code=" +
+                    encodeURIComponent(code)
+                )
+                    .then(function (r) {
+                        return r.json();
                     })
-                    .catch(function () { hint.textContent = ""; });
+                    .then(function (d) {
+
+                        hint.className =
+                            "auth-hint " + (d.valid ? "ok" : "bad");
+
+                        hint.textContent = d.valid
+                            ? "Referred by " + d.agent
+                            : "Code not found";
+
+                    })
+                    .catch(function () {
+                        hint.textContent = "";
+                    });
+
             }
 
             input.addEventListener("input", function () {
+
                 input.value = input.value.toUpperCase();
+
                 clearTimeout(timer);
                 timer = setTimeout(check, 350);
+
             });
+
             if (input.value) check();
+
         })();
+
         {% endif %}
 
+
         {% if tab == 'login' %}
-        // Password reset form
+
+        // WhatsApp password reset form
         $("#reset-form").on("submit", function () {
-            var btn = $("#reset-button").html("Sending Reset Code...");
-            setTimeout(function () { btn.prop("disabled", true); }, 0);
+
+            var btn = $("#reset-button");
+
+            btn.html(
+                '<i class="fas fa-spinner fa-spin"></i> Sending to WhatsApp...'
+            );
+
+            setTimeout(function () {
+                btn.prop("disabled", true);
+            }, 0);
+
         });
+
         {% endif %}
+
     </script>
 
 </body>
