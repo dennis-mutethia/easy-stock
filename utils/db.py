@@ -120,22 +120,23 @@ class Db():
                 print(f"No administrators found for license {license_id}")
                 return
 
-            message = (
-                "*EasyStock License Renewal Successful* 🎉\n\n"
-                "Your EasyStock subscription has been renewed successfully.\n\n"
-                f"*Company:* {admin[1]}\n"
-                f"*Package:* {package.name}\n"
-                f"*Validity:* {package.validity} days\n\n"
-                "Thank you for continuing to use EasyStock.\n"
-                "Keep managing your business with confidence!"
-            )
-
+            
             # Import lazily so WAHA import problems cannot prevent db.py loading.
             from utils.waha import WAHA
 
             waha = WAHA()
 
             for admin in admins:
+                message = (
+                    "*EasyStock License Renewal Successful* 🎉\n\n"
+                    "Your EasyStock subscription has been renewed successfully.\n\n"
+                    f"*Company:* {admin[1]}\n"
+                    f"*Package:* {package.name}\n"
+                    f"*Validity:* {package.validity} days\n\n"
+                    "Thank you for continuing to use EasyStock.\n"
+                    "Keep managing your business with confidence!"
+                )
+
                 try:
                     raw_phone = str(admin[0])
                     phone = ''.join(filter(str.isdigit, raw_phone))
