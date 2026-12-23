@@ -1,3 +1,4 @@
+
 import pytz, os, uuid, psycopg2, time
 from datetime import datetime, timedelta
 from dotenv import load_dotenv
@@ -7,6 +8,7 @@ from utils.entities import Company, License, Package, PaymentMode, Shop
 
 # Load once at module level, not per instantiation
 load_dotenv()
+
 
 class Db():
     # A connection that worked within this many seconds is trusted without a ping
@@ -45,7 +47,6 @@ class Db():
                 pass
             self._connect()
 
-        
     def _execute_write(self, query, params):
         """DRY helper for INSERT/UPDATE that commits and returns the first column of the first row."""
         self.ensure_connection()
@@ -59,7 +60,7 @@ class Db():
                 self.conn.rollback()
                 print(f"Write error: {e}")
                 raise
-                        
+
     def migration(self):
         self.ensure_connection()
         for filename in ("db_schema.sql", "db_data.sql"):
@@ -73,52 +74,137 @@ class Db():
                 self.conn.rollback()
                 print(f"Error executing {filename}: {e}")
                 raise
-    
+
     def save_payment(self, bill_id, amount, payment_mode_id):
         return self._execute_write(
             """
-            INSERT INTO payments(bill_id, amount, payment_mode_id, created_at, created_by) 
-            VALUES(%s, %s, %s, CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi', 0) 
+            INSERT INTO payments(bill_id, amount, payment_mode_id, created_at, created_by)
+            VALUES(%s, %s, %s, CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi', 0)
             RETURNING id
             """,
             (bill_id, amount, payment_mode_id)
         )
-    
+
     def save_license(self, package, payment_id):
         return self._execute_write(
             """
-            INSERT INTO licenses(key, package_id, payment_id, expires_at, created_at, created_by) 
-            VALUES(%s, %s, %s, CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi' + INTERVAL %s, 
+            INSERT INTO licenses(key, package_id, payment_id, expires_at, created_at, created_by)
+            VALUES(%s, %s, %s, CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi' + INTERVAL %s,
                    CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi', 0)
             RETURNING id
             """,
             (str(uuid.uuid4()), package.id, payment_id, f'+{package.validity} DAYS')
         )
-    
+
+    def _notify_license_renewal_admins(self, license_id, package):
+        """
+        Notify all administrators belonging to shops under the renewed license.
+
+        This is best-effort. Notification failures must never affect renewal.
+        """
+        try:
+            admins = self._fetch_all(
+                """
+                SELECT DISTINCT u.phone
+                FROM users u
+                JOIN shops s ON s.id = u.shop_id
+                JOIN companies c ON c.id = s.company_id
+                WHERE c.license_id = %s
+                  AND u.user_level_id = 1
+                  AND u.phone IS NOT NULL
+                """,
+                (license_id,)
+            )
+
+            if not admins:
+                print(f"No administrators found for license {license_id}")
+                return
+
+            message = (
+                "*EasyStock License Renewal Successful* 🎉\n\n"
+                "Your EasyStock subscription has been renewed successfully.\n\n"
+                f"*Package:* {package.name}\n"
+                f"*Validity:* {package.validity} days\n\n"
+                "Thank you for continuing to use EasyStock.\n"
+                "Keep managing your business with confidence!"
+            )
+
+            # Import lazily so WAHA import problems cannot prevent db.py loading.
+            from utils.waha import WAHA
+
+            waha = WAHA()
+
+            for admin in admins:
+                try:
+                    raw_phone = str(admin[0])
+                    phone = ''.join(filter(str.isdigit, raw_phone))
+
+                    if len(phone) < 9:
+                        print(f"Skipping invalid admin phone: {raw_phone}")
+                        continue
+
+                    # Normalize to Kenya's international format.
+                    recipient = f"254{phone[-9:]}"
+
+                    waha.send_text(recipient, message)
+
+                    print(
+                        f"License renewal notification sent to {recipient}"
+                    )
+
+                except Exception as e:
+                    print(
+                        f"Failed to notify admin {admin[0]} "
+                        f"about license {license_id}: {e}"
+                    )
+
+        except Exception as e:
+            print(
+                f"License renewal notification failed "
+                f"for license {license_id}: {e}"
+            )
+
     def update_license(self, license_id, package_id):
         package = self.get_package_by_id(package_id)
-        return self._execute_write(
+
+        # FIRST: Update and commit the license.
+        updated_id = self._execute_write(
             """
-            UPDATE licenses 
-            SET 
-                package_id = %s, 
-                expires_at = CASE 
-                                WHEN expires_at > CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi' 
-                                THEN expires_at + INTERVAL %s 
-                                ELSE CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi' + INTERVAL %s 
-                            END, 
+            UPDATE licenses
+            SET
+                package_id = %s,
+                expires_at = CASE
+                    WHEN expires_at > CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi'
+                    THEN expires_at + INTERVAL %s
+                    ELSE CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi' + INTERVAL %s
+                END,
                 updated_at = CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi'
             WHERE id = %s
             RETURNING id
             """,
-            (package_id, f'+{package.validity} DAYS', f'+{package.validity} DAYS', license_id)
+            (
+                package_id,
+                f'+{package.validity} DAYS',
+                f'+{package.validity} DAYS',
+                license_id
+            )
         )
-    
+
+        # SECOND: Notify admins only after a successful renewal.
+        # Notification failures are caught and cannot undo the renewal.
+        if updated_id:
+            self._notify_license_renewal_admins(
+                license_id,
+                package
+            )
+
+        return updated_id
+
     def save_company(self, name, license_id):
         return self._execute_write(
             """
-            INSERT INTO companies(name, license_id, created_at, created_by) 
-            VALUES(%s, %s, CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi', 0) 
+            INSERT INTO companies(name, license_id, created_at, created_by)
+            VALUES(%s, %s, CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi', 0)
             RETURNING id
             """,
             (name.upper(), license_id)
@@ -141,52 +227,52 @@ class Db():
     def get_license_by_id(self, id):
         row = self._fetch_one(
             """
-            SELECT id, key, package_id, DATE(expires_at), 
-                   expires_at > NOW(), 
+            SELECT id, key, package_id, DATE(expires_at),
+                   expires_at > NOW(),
                    EXTRACT(DAY FROM (expires_at - NOW()))
             FROM licenses WHERE id = %s
             """,
             (id,)
         )
         return License(*row) if row else None
-      
+
     def get_company_by_id(self, id):
         row = self._fetch_one(
             "SELECT id, name, license_id FROM companies WHERE id = %s",
             (id,)
         )
         return Company(*row) if row else None
-      
+
     def get_company_shops(self):
         rows = self._fetch_all(
             """
-            SELECT id, name, shop_type_id, company_id, location, 
+            SELECT id, name, shop_type_id, company_id, location,
                    phone_1, phone_2, paybill, account_no, till_no
             FROM shops WHERE company_id = %s
             """,
             (current_user.company.id,)
         )
         return [Shop(*row) for row in rows]
-        
+
     def get_package_by_id(self, id):
         row = self._fetch_one(
             "SELECT id, name, amount, description, color, validity, pay FROM packages WHERE id = %s",
             (id,)
         )
         return Package(*row) if row else None
-            
+
     def fetch_payment_modes(self):
         rows = self._fetch_all("SELECT id, name FROM payment_modes")
         return [PaymentMode(*row) for row in rows]
-          
+
     def get_payment_mode_by_id(self, id):
         row = self._fetch_one(
             "SELECT id, name FROM payment_modes WHERE id = %s",
             (id,)
         )
         return PaymentMode(*row) if row else None
-    
-    def import_product_categories_template_data(self, shop_id, shop_type_id):        
+
+    def import_product_categories_template_data(self, shop_id, shop_type_id):
         self.ensure_connection()
         with self.conn.cursor() as cursor:
             query = """
@@ -198,16 +284,15 @@ class Db():
             FROM source
             """
             params = [0 - int(shop_type_id), shop_id, current_user.id]
-            
+
             try:
                 cursor.execute(query, tuple(params))
                 self.conn.commit()
             except Exception as e:
                 self.conn.rollback()
                 print(f"Error loading product categories: {e}")
-            
-    
-    def import_products_template_data(self, shop_id, shop_type_id):      
+
+    def import_products_template_data(self, shop_id, shop_type_id):
         self.ensure_connection()
         with self.conn.cursor() as cursor:
             query = """
@@ -222,32 +307,31 @@ class Db():
                 WHERE products.shop_id = %s
             )
             INSERT INTO products(name, purchase_price, selling_price, category_id, shop_id, created_at, created_by)
-            SELECT name, purchase_price, selling_price, category_id, %s, 
+            SELECT name, purchase_price, selling_price, category_id, %s,
                    CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi', %s
             FROM source
             """
             params = [shop_id, 0 - int(shop_type_id), shop_id, current_user.id]
-            
+
             try:
                 cursor.execute(query, tuple(params))
                 self.conn.commit()
             except Exception as e:
                 self.conn.rollback()
                 print(f"Error loading products: {e}")
-            
 
     # ------------------------------------------------------------------
     # Agents / referral programme (tables live in the shared DB, created by
     # the EasyStockAgents repo: sql/agents_schema.sql)
     # ------------------------------------------------------------------
+
     @staticmethod
     def clean_referral_code(code):
         """Referral codes are stored upper case."""
         return (code or '').strip().upper()
 
     def get_agent_by_code(self, code):
-        """Returns (id, name, referral_code) of the ACTIVE agent owning the code, else None.
-        Compares UPPER() on both sides so it works whatever case the agent code was stored in."""
+        """Returns (id, name, referral_code) of the ACTIVE agent owning the code, else None."""
         code = self.clean_referral_code(code)
         if not code:
             return None
@@ -297,7 +381,10 @@ class Db():
         return agent
 
     def get_company_id_by_license(self, license_id):
-        row = self._fetch_one("SELECT id FROM companies WHERE license_id = %s", (license_id,))
+        row = self._fetch_one(
+            "SELECT id FROM companies WHERE license_id = %s",
+            (license_id,)
+        )
         return row[0] if row else None
 
     def record_subscription_payment(self, company_id, license_id, package_id, amount, reference):
@@ -320,11 +407,10 @@ class Db():
         next_month = (current_date + timedelta(days=31)).replace(day=1)
         partition_name = f"stock_{current_date.year}_{current_date.month:02d}"
 
-        # Partition names can't be parameterised in psycopg2 — values are
-        # datetime-derived so interpolation is safe here
+        # Partition names can't be parameterised in psycopg2 — values are datetime-derived so interpolation is safe here
         query = f"""
             CREATE TABLE IF NOT EXISTS {partition_name} PARTITION OF stock
-            FOR VALUES FROM ('{current_date.strftime("%Y-%m-%d")}') 
+            FOR VALUES FROM ('{current_date.strftime("%Y-%m-%d")}')
             TO ('{next_month.strftime("%Y-%m-%d")}');
         """
         with self.conn.cursor() as cursor:
