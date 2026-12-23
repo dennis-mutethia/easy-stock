@@ -12,7 +12,7 @@ load_dotenv()
 class WAHA():
     def __init__(self):
         self.base_url = os.getenv("WAHA_HOST")
-        self.session = os.getenv("WAHA_SESSION", 'default')
+        self.session = os.getenv("WAHA_SESSION", 'easystock')
         self.timeout = int(os.getenv("HTTP_TIMEOUT_SEC", "30"))
         self.headers = {
             'Content-Type': 'application/json',
