@@ -1,3 +1,6 @@
+import logging
+import os
+from dotenv import load_dotenv
 import requests
 
 # Configure logging for debugging and monitoring
@@ -9,7 +12,7 @@ load_dotenv()
 class WAHA():
     def __init__(self):
         self.base_url = os.getenv("WAHA_HOST")
-        self.session = os.getenv("WAHA_SESSION", 'easystock')
+        self.session = os.getenv("WAHA_SESSION", 'default')
         self.timeout = int(os.getenv("HTTP_TIMEOUT_SEC", "30"))
         self.headers = {
             'Content-Type': 'application/json',
