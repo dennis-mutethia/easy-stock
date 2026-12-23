@@ -24,97 +24,116 @@
 {% set fc = helper.format_number_with_commas %}
 {% set fn = helper.format_number %}
 <div class="container-fluid card">
-    <div style="font-size: x-small; padding: 6px 0;">
-        <div style="font-weight: bold; letter-spacing: 1px; margin-bottom: 4px;">
-            ✨ AI INSIGHTS
-        </div>
+    <style>
+        .ai-ins { font-size: x-small; padding: 6px 0; }
+        .ai-ins .ai-title { font-weight: bold; letter-spacing: 1px; margin-bottom: 4px; }
+        .ai-ins .ai-block { margin-bottom: 6px; }
+        .ai-ins ul { margin: 2px 0 0 0; padding-left: 18px; }
+    </style>
+    <div class="ai-ins">
+        <div class="ai-title">✨ AI INSIGHTS</div>
 
-        <div style="margin-bottom: 4px;">
+        <div class="ai-block">
             <b>
                 {% if insights.net < 0 %}📉 Net loss: KShs.{{ fc(fn(insights.net | abs)) }}
                 {% else %}💰 Net profit: KShs.{{ fc(fn(insights.net)) }}{% endif %}
             </b>
-            <div>
-                Gross margin {{ insights.gross_margin }}%, net margin {{ insights.net_margin }}%.
-                Expenses took {{ insights.expense_pct }}% of sales
-                ({{ insights.days }} day{{ 's' if insights.days != 1 }} of data).
-            </div>
+            <ul>
+                <li>Gross margin <b>{{ insights.gross_margin }}%</b></li>
+                <li>Net margin <b>{{ insights.net_margin }}%</b></li>
+                <li>Expenses took <b>{{ insights.expense_pct }}%</b> of sales</li>
+                <li>Based on <b>{{ insights.days }}</b> day{{ 's' if insights.days != 1 }} of data</li>
+            </ul>
         </div>
 
         {% if insights.prev %}
-        <div style="margin-bottom: 4px;">
+        <div class="ai-block">
             <b>📆 vs previous period ({{ insights.prev.from }} - {{ insights.prev.to }})</b>
-            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+            <ul>
                 {% if insights.prev.sales_change_pct is not none %}
                 <li>
-                    Sales {{ '%+d' | format(insights.prev.sales_change_pct) }}%
+                    Sales <b>{{ '%+d' | format(insights.prev.sales_change_pct) }}%</b>
                     {% if insights.prev.sales_change_pct >= 0 %}⬆️{% else %}⬇️{% endif %}
-                    (was KShs.{{ fc(fn(insights.prev.sales)) }})
+                    (was <b>KShs.{{ fc(fn(insights.prev.sales)) }}</b>)
                 </li>
                 {% endif %}
+                {% if insights.prev.net_change_pct is not none %}
                 <li>
-                    {% if insights.prev.net_change_pct is not none %}
-                    Net profit {{ '%+d' | format(insights.prev.net_change_pct) }}%
+                    Net profit <b>{{ '%+d' | format(insights.prev.net_change_pct) }}%</b>
                     {% if insights.prev.net_change_pct >= 0 %}⬆️{% else %}⬇️{% endif %}
-                    (was KShs.{{ fc(fn(insights.prev.net)) }})
-                    {% else %}
-                    Previous net {{ 'profit' if insights.prev.net >= 0 else 'loss' }}:
-                    KShs.{{ fc(fn(insights.prev.net | abs)) }}
-                    {% endif %}
+                    (was <b>KShs.{{ fc(fn(insights.prev.net)) }}</b>)
                 </li>
+                {% else %}
+                <li>
+                    Previous net {{ 'profit' if insights.prev.net >= 0 else 'loss' }}:
+                    <b>KShs.{{ fc(fn(insights.prev.net | abs)) }}</b>
+                </li>
+                {% endif %}
+                {% if insights.margin_drop %}
+                <li>
+                    ⚠️ Gross margin is down <b>{{ insights.prev.margin_change | abs }} points</b>.
+                    Check if buying prices went up or selling prices need a review.
+                </li>
+                {% endif %}
             </ul>
-            {% if insights.margin_drop %}
-            <div>
-                ⚠️ Gross margin is down {{ insights.prev.margin_change | abs }} points.
-                Check if buying prices went up or selling prices need a review.
-            </div>
-            {% endif %}
         </div>
         {% endif %}
 
         {% if insights.loss_count > 0 %}
-        <div style="margin-bottom: 4px;">
+        <div class="ai-block">
             <b>🔻 Loss-making days ({{ insights.loss_count }})</b>
-            <span>total KShs.{{ fc(fn(insights.loss_total)) }}</span>
-            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+            <ul>
+                <li>Total lost <b>KShs.{{ fc(fn(insights.loss_total)) }}</b></li>
                 {% for d in insights.loss_days %}
-                <li>{{ d.label }}: lost KShs.{{ fc(fn(d.loss)) }}</li>
+                <li>{{ d.label }}: lost <b>KShs.{{ fc(fn(d.loss)) }}</b></li>
                 {% endfor %}
             </ul>
         </div>
         {% endif %}
 
         {% if insights.best %}
-        <div style="margin-bottom: 4px;">
-            <b>🏆 Best day:</b> {{ insights.best.label }}
-            (KShs.{{ fc(fn(insights.best.net)) }})
-            {% if insights.worst %}
-            <br />
-            <b>🐌 Weakest day:</b> {{ insights.worst.label }}
-            ({{ 'loss of ' if insights.worst.net < 0 }}KShs.{{ fc(fn(insights.worst.net | abs)) }})
-            {% endif %}
+        <div class="ai-block">
+            <b>🏆 Best and weakest days</b>
+            <ul>
+                <li>
+                    Best day: {{ insights.best.label }}
+                    (<b>KShs.{{ fc(fn(insights.best.net)) }}</b>)
+                </li>
+                {% if insights.worst %}
+                <li>
+                    Weakest day: {{ insights.worst.label }}
+                    ({{ 'loss of ' if insights.worst.net < 0 }}<b>KShs.{{ fc(fn(insights.worst.net | abs)) }}</b>)
+                </li>
+                {% endif %}
+            </ul>
         </div>
         {% endif %}
 
         {% if insights.spikes %}
-        <div style="margin-bottom: 4px;">
+        <div class="ai-block">
             <b>💸 High expense days</b>
-            <span>(average is KShs.{{ fc(fn(insights.avg_expenses)) }})</span>
-            <ul style="margin: 2px 0 0 0; padding-left: 18px;">
+            <ul>
+                <li>Average day <b>KShs.{{ fc(fn(insights.avg_expenses)) }}</b></li>
                 {% for s in insights.spikes %}
-                <li>{{ s.label }}: KShs.{{ fc(fn(s.amount)) }}</li>
+                <li>{{ s.label }}: <b>KShs.{{ fc(fn(s.amount)) }}</b></li>
                 {% endfor %}
             </ul>
         </div>
         {% endif %}
 
         {% if insights.weekday %}
-        <div>
-            <b>📅 Weekday pattern:</b>
-            {{ insights.weekday.best }} is your strongest day
-            (average KShs.{{ fc(fn(insights.weekday.best_avg)) }}),
-            {{ insights.weekday.worst }} the weakest
-            ({{ 'average loss of ' if insights.weekday.worst_avg < 0 else 'average ' }}KShs.{{ fc(fn(insights.weekday.worst_avg | abs)) }}).
+        <div class="ai-block">
+            <b>📅 Weekday pattern</b>
+            <ul>
+                <li>
+                    Strongest day: <b>{{ insights.weekday.best }}</b>
+                    (average <b>KShs.{{ fc(fn(insights.weekday.best_avg)) }}</b>)
+                </li>
+                <li>
+                    Weakest day: <b>{{ insights.weekday.worst }}</b>
+                    ({{ 'average loss of ' if insights.weekday.worst_avg < 0 else 'average ' }}<b>KShs.{{ fc(fn(insights.weekday.worst_avg | abs)) }}</b>)
+                </li>
+            </ul>
         </div>
         {% endif %}
     </div>
