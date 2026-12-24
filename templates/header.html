@@ -1,3 +1,19 @@
+<!-- Page wrapper 
+<div class="page-wrapper">
+    <div class="page-head">
+        {% if current_user.license.validity < 4 and page_title != 'Our Packages' %}
+        <div class="license-banner text-center" role="alert" style="width: 100%">
+            <a style="width: 100%" class="text-danger" href="{{ url_for('ourPackages') }}">Your license will expire in {{ current_user.license.validity }} days! <br />
+Click here to RENEW NOW to avoid System Interruptions.
+            </a>
+        </div>
+        {% endif %}
+        <h1 class="page-title">{{ page_title }}</h1>
+    </div>
+
+End Page Wrapper -->
+
+
 <!-- Page wrapper -->
 <div class="page-wrapper">
     <div class="page-head">
@@ -8,5 +24,50 @@ Click here to RENEW NOW to avoid System Interruptions.
             </a>
         </div>
         {% endif %}
+
+        <!-- Seasonal greeting: shows 24 Dec - 1 Jan, then hides itself -->
+        <div id="season-banner" class="text-center" role="status"
+             style="display: none; position: relative; width: 100%; padding: 8px 28px 8px 12px; margin-bottom: 6px; border-radius: 6px; font-size: small; color: #fff; background: linear-gradient(90deg, #1b7f45, #c0392b);">
+            <span id="season-text"></span>
+            <a href="#" id="season-close" aria-label="Close"
+               style="position: absolute; right: 10px; top: 6px; color: #fff; text-decoration: none; font-size: 16px; line-height: 1;">&times;</a>
+        </div>
+        <script>
+            (function () {
+                var el = document.getElementById('season-banner');
+                if (!el) return;
+
+                var now = new Date();
+                var month = now.getMonth() + 1;
+                var day = now.getDate();
+
+                // Show 24 Dec to 1 Jan. From 2 Jan it stays hidden.
+                var inSeason = (month === 12 && day >= 24) || (month === 1 && day <= 1);
+                if (!inSeason) return;
+
+                // Remember if the user closed it this season
+                var key = 'es-season-' + (month === 1 ? now.getFullYear() - 1 : now.getFullYear());
+                try { if (localStorage.getItem(key)) return; } catch (e) {}
+
+                var text;
+                if (month === 12 && day <= 26) {
+                    text = '🎄 Merry Christmas from all of us at Easy Stock! Krismasi Njema! 🎁';
+                } else if (month === 12) {
+                    text = '🎉 Wishing you a prosperous New Year from Easy Stock! 🥂';
+                } else {
+                    text = '🎆 Happy New Year from Easy Stock! Heri ya Mwaka Mpya! 🎆';
+                }
+
+                document.getElementById('season-text').textContent = text;
+                el.style.display = 'block';
+
+                document.getElementById('season-close').addEventListener('click', function (e) {
+                    e.preventDefault();
+                    el.style.display = 'none';
+                    try { localStorage.setItem(key, '1'); } catch (err) {}
+                });
+            })();
+        </script>
+
         <h1 class="page-title">{{ page_title }}</h1>
     </div>
