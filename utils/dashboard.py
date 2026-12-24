@@ -271,11 +271,7 @@ class Dashboard():
         qtys = []
         bgcolors = []
 
-        dates = []
-        purchases_all = []
-        stocks_all = []
-        sales_all = []
-        expenses_all = []
+        weekly_rows = []
 
         unpaid_debts = 0
         paid_debts = 0
@@ -300,17 +296,30 @@ class Dashboard():
 
             elif rtype == 'weekly':
 
-                dates.append(json.dumps(str(row[5])))
-
-                purchases_all.append(row[1] or 0)
-                stocks_all.append(row[2] or 0)
-                sales_all.append(row[3] or 0)
-                expenses_all.append(row[6] or 0)
+                weekly_rows.append(row)
 
             elif rtype == 'debt':
 
                 unpaid_debts = row[1] or 0
                 paid_debts = row[2] or 0
+
+        # The query does not guarantee row order, so sort the
+        # weekly rows by date before building the chart data.
+        weekly_rows.sort(key=lambda r: str(r[5]))
+
+        dates = []
+        purchases_all = []
+        stocks_all = []
+        sales_all = []
+        expenses_all = []
+
+        for row in weekly_rows:
+            dates.append(json.dumps(str(row[5])))
+
+            purchases_all.append(row[1] or 0)
+            stocks_all.append(row[2] or 0)
+            sales_all.append(row[3] or 0)
+            expenses_all.append(row[6] or 0)
 
         debts = ["'UnPaid Debts', 'Paid Debts'"]
 
@@ -417,6 +426,7 @@ class Dashboard():
                 sales_all,
                 purchases_all,
                 expenses_all,
+                stocks_all,
                 total_unpaid_bills,
                 amounts,
                 full=current_user.user_level.id in [0, 1, 4]
