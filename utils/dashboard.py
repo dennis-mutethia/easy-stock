@@ -1,4 +1,3 @@
-
 import hashlib
 import json
 import pytz
@@ -8,6 +7,7 @@ from flask import render_template, request
 from flask_login import current_user
 
 from utils.helper import Helper
+from utils.dashboard_insights import DashboardInsights
 
 
 class Dashboard():
@@ -359,6 +359,12 @@ class Dashboard():
             else yesterday
         )
 
+        # Validate report date.
+        try:
+            datetime.strptime(report_date, '%Y-%m-%d')
+        except (ValueError, TypeError):
+            return "Invalid report date", 400
+
         (
             total_sales,
             total_cost,
@@ -395,6 +401,30 @@ class Dashboard():
             CustomerBills(self.db).get_total_unpaid_bills(report_date)
         )
 
+        purchases_shown = total_purchases if total_purchases >= 0 else 0
+
+        # Insights must never break the dashboard.
+        try:
+            insights = DashboardInsights().build(
+                report_date,
+                total_sales,
+                total_cost,
+                purchases_shown,
+                total_expenses,
+                items,
+                qtys,
+                dates,
+                sales_all,
+                purchases_all,
+                expenses_all,
+                total_unpaid_bills,
+                amounts,
+                full=current_user.user_level.id in [0, 1, 4]
+            )
+        except Exception as e:
+            print(f"Dashboard insights error: {e}")
+            insights = None
+
         return render_template(
             'dashboard/index.html',
 
@@ -405,9 +435,7 @@ class Dashboard():
             report_date=report_date,
             max_date=max_date,
 
-            total_purchases=(
-                total_purchases if total_purchases >= 0 else 0
-            ),
+            total_purchases=purchases_shown,
 
             total_sales=total_sales,
             total_expenses=total_expenses,
@@ -417,6 +445,8 @@ class Dashboard():
 
             total_cost=total_cost,
             total_unpaid_bills=total_unpaid_bills,
+
+            insights=insights,
 
             items=items,
             qtys=qtys,
