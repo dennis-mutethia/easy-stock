@@ -9,9 +9,35 @@
                     <img src="{{ url_for('static', filename='images/logo.png') }}" alt="EasyStock" class="light-logo" width="34" height="34"/>
                 </b>
                 <small class="logo-text">
-                    <sub>{{ current_user.shop.name }}</sub>
+                    <sub>
+                        <span style="position: relative; display: inline-block;">
+                            <!-- Seasonal Santa hat: shows 24 Dec - 1 Jan, then hides itself -->
+                            <svg id="season-hat" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"
+                                 style="display: none; position: absolute; top: -10px; left: -7px; transform: rotate(-20deg);">
+                                <path d="M4 17 C5 9 10 4 18 5 C16 8 17 13 20 17 Z" fill="#d62828"/>
+                                <rect x="3" y="16" width="18" height="4" rx="2" fill="#ffffff"/>
+                                <circle cx="18.5" cy="5" r="2.5" fill="#ffffff"/>
+                            </svg>
+                            {{ current_user.shop.name }}
+                        </span>
+                    </sub>
                 </small>
             </a>
         </div>
     </nav>
 </header>
+<script>
+    (function () {
+        var hat = document.getElementById('season-hat');
+        if (!hat) return;
+
+        var now = new Date();
+        var month = now.getMonth() + 1;
+        var day = now.getDate();
+
+        // Show 24 Dec to 1 Jan. From 2 Jan it stays hidden.
+        if ((month === 12 && day >= 24) || (month === 1 && day <= 1)) {
+            hat.style.display = 'block';
+        }
+    })();
+</script>
