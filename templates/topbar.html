@@ -9,14 +9,16 @@
                     <img src="{{ url_for('static', filename='images/logo.png') }}" alt="EasyStock" class="light-logo" width="34" height="34"/>
                 </b>
                 <small class="logo-text">
-                    <sub>{{ current_user.shop.name }}<!--
-                        --><svg id="season-hat" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
+                    <sub>{{ current_user.shop.name }}</sub>
+                    <sup>
+                        <svg id="season-hat" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
                              style="display: none; margin-left: 3px; position: relative; top: -5px; transform: rotate(12deg);">
                             <!-- Seasonal Santa hat: shows 24 Dec - 1 Jan, then hides itself -->
                             <path d="M4 17 C5 9 10 4 18 5 C16 8 17 13 20 17 Z" fill="#d62828"/>
                             <rect x="3" y="16" width="18" height="4" rx="2" fill="#ffffff"/>
                             <circle cx="18.5" cy="5" r="2.5" fill="#ffffff"/>
-                        </svg></sub>
+                        </svg>
+                    </sup>
                 </small>
             </a>
         </div>
