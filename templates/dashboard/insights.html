@@ -101,6 +101,46 @@
         </div>
         {% endif %}
 
+        {% if insights.stock %}
+        {% set s = insights.stock %}
+        <div class="ai-block">
+            <b>
+                📦 Stock trend:
+                {% if s.direction == 'up' %}growing ⬆️
+                {% elif s.direction == 'down' %}falling ⬇️
+                {% else %}steady ➡️{% endif %}
+            </b>
+            <ul>
+                <li>
+                    Stock value <b>{{ s.label }}</b> over the last <b>{{ s.days }}</b> days
+                    (since {{ s.from_label }})
+                </li>
+                <li>
+                    Highest: <b>KShs.{{ fc(fn(s.peak.amount)) }}</b> ({{ s.peak.label }})
+                </li>
+                <li>
+                    Lowest: <b>KShs.{{ fc(fn(s.low.amount)) }}</b> ({{ s.low.label }})
+                </li>
+                <li>Stock left at close <b>KShs.{{ fc(fn(s.closing)) }}</b></li>
+                {% if s.cover_days is not none %}
+                <li>
+                    Enough for about <b>{{ s.cover_days }}</b> day{{ 's' if s.cover_days != 1 }}
+                    of sales at the recent pace
+                </li>
+                {% endif %}
+                {% if s.low_cover %}
+                <li>⚠️ Stock may run short soon. Check the reorder alerts in the Stock report.</li>
+                {% endif %}
+                {% if s.high_cover %}
+                <li>⚠️ That is a lot of stock for your sales, so cash is tied up on the shelves</li>
+                {% endif %}
+                {% if s.tied_up %}
+                <li>⚠️ Stock is growing while sales are slowing</li>
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
+
         {% if insights.debts %}
         <div class="ai-block">
             <b>💳 Customer debts</b>
