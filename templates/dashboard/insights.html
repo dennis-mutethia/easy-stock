@@ -1,0 +1,119 @@
+{% if insights %}
+{% set fc = helper.format_number_with_commas %}
+{% set fn = helper.format_number %}
+<div class="container-fluid card mt-3">
+    <style>
+        .ai-ins { font-size: x-small; padding: 6px 0; }
+        .ai-ins .ai-title { font-weight: bold; letter-spacing: 1px; margin-bottom: 4px; }
+        .ai-ins .ai-block { margin-bottom: 6px; }
+        .ai-ins ul { margin: 2px 0 0 0; padding-left: 18px; }
+    </style>
+    <div class="ai-ins">
+        <div class="ai-title">✨ AI INSIGHTS</div>
+
+        <div class="ai-block">
+            <b>📊 Sales: KShs.{{ fc(fn(insights.sales)) }}</b>
+            <ul>
+                <li>For <b>{{ insights.date_label }}</b></li>
+                {% if insights.vs_avg %}
+                <li>
+                    <b>{{ insights.vs_avg.label }}</b>
+                    {% if insights.vs_avg.change_pct >= 0 %}⬆️{% else %}⬇️{% endif %}
+                    vs the {{ insights.vs_avg.days }}-day average
+                    (<b>KShs.{{ fc(fn(insights.vs_avg.avg)) }}</b>)
+                </li>
+                {% endif %}
+                {% if insights.vs_week %}
+                <li>
+                    <b>{{ insights.vs_week.label }}</b>
+                    {% if insights.vs_week.change_pct >= 0 %}⬆️{% else %}⬇️{% endif %}
+                    vs the same day last week
+                    (<b>KShs.{{ fc(fn(insights.vs_week.before)) }}</b>)
+                </li>
+                {% endif %}
+                {% if insights.rank %}
+                <li>
+                    {% if insights.rank.kind == 'best' %}
+                    🏆 Best sales day of the last <b>{{ insights.rank.days }}</b> trading days
+                    {% else %}
+                    🔻 Lowest sales day of the last <b>{{ insights.rank.days }}</b> trading days
+                    {% endif %}
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+
+        {% if insights.top %}
+        <div class="ai-block">
+            <b>🔥 Top sellers</b>
+            <ul>
+                <li><b>{{ insights.product_count }}</b> product{{ 's' if insights.product_count != 1 }} sold</li>
+                {% for t in insights.top %}
+                <li>{{ t.name }}: <b>{{ fn(t.qty) }}</b> sold</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if insights.expenses > 0 %}
+        <div class="ai-block">
+            <b>💸 Expenses: KShs.{{ fc(fn(insights.expenses)) }}</b>
+            <ul>
+                <li><b>{{ insights.expense_pct }}%</b> of sales</li>
+                {% if insights.expense_vs_avg %}
+                <li>
+                    <b>{{ insights.expense_vs_avg.label }}</b>
+                    {% if insights.expense_vs_avg.change_pct >= 0 %}⬆️{% else %}⬇️{% endif %}
+                    vs the usual day (<b>KShs.{{ fc(fn(insights.expense_vs_avg.avg)) }}</b>)
+                </li>
+                {% if insights.expense_vs_avg.high %}
+                <li>⚠️ Expenses are well above normal. Check the expenses report.</li>
+                {% endif %}
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if insights.profit %}
+        {% set p = insights.profit %}
+        <div class="ai-block">
+            <b>
+                {% if p.net < 0 %}📉 Net loss: KShs.{{ fc(fn(p.net | abs)) }}
+                {% else %}💰 Net profit: KShs.{{ fc(fn(p.net)) }}{% endif %}
+            </b>
+            <ul>
+                <li>Gross profit <b>KShs.{{ fc(fn(p.gross)) }}</b></li>
+                <li>Gross margin <b>{{ p.gross_margin }}%</b></li>
+                <li>Net margin <b>{{ p.net_margin }}%</b></li>
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if insights.purchases and insights.purchases.amount > 0 %}
+        <div class="ai-block">
+            <b>🛒 Purchases: KShs.{{ fc(fn(insights.purchases.amount)) }}</b>
+            <ul>
+                <li><b>{{ insights.purchases.pct_of_sales }}%</b> of the day's sales</li>
+                {% if insights.purchases.pct_of_sales >= 100 %}
+                <li>You bought more stock than you sold, so cash is tied up in stock</li>
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if insights.debts %}
+        <div class="ai-block">
+            <b>💳 Customer debts</b>
+            <ul>
+                {% if insights.debts.owed > 0 %}
+                <li>Customers owe <b>KShs.{{ fc(fn(insights.debts.owed)) }}</b></li>
+                {% endif %}
+                {% if insights.debts.collected_pct is not none %}
+                <li><b>{{ insights.debts.collected_pct }}%</b> of all credit given has been collected</li>
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
