@@ -175,64 +175,64 @@ class Dashboard():
 
         -- Return all result sets tagged by type.
         SELECT
-            'today'::text AS result_type,
-            total_sales::float,
-            total_cost::float,
-            total_purchases::float,
-            NULL::text AS label,
-            NULL::text AS report_date,
-            NULL::float AS expenses,
-            NULL::float,
-            NULL::float,
-            NULL::float
+            'today' AS result_type,
+            total_sales,
+            total_cost,
+            total_purchases,
+            NULL AS label,
+            NULL AS report_date,
+            NULL AS expenses,
+            NULL,
+            NULL,
+            NULL
 
         FROM today_totals
 
         UNION ALL
 
         SELECT
-            'item'::text,
-            sold::float,
-            NULL::float,
-            NULL::float,
-            item_name::text,
-            NULL::text,
-            NULL::float,
-            NULL::float,
-            NULL::float,
-            NULL::float
+            'item',
+            sold,
+            NULL,
+            NULL,
+            item_name,
+            NULL,
+            NULL,
+            NULL,
+            NULL,
+            NULL
 
         FROM item_sales
 
         UNION ALL
 
         SELECT
-            'weekly'::text,
-            purchases::float,
-            stocks::float,
-            sales::float,
-            NULL::text,
-            report_date::text,
-            expenses::float,
-            NULL::float,
-            NULL::float,
-            NULL::float
+            'weekly',
+            purchases,
+            stocks,
+            sales,
+            NULL,
+            report_date,
+            expenses,
+            NULL,
+            NULL,
+            NULL
 
         FROM weekly
 
         UNION ALL
 
         SELECT
-            'debt'::text,
-            unpaid_debts::float,
-            paid_debts::float,
-            NULL::float,
-            NULL::text,
-            NULL::text,
-            NULL::float,
-            NULL::float,
-            NULL::float,
-            NULL::float
+            'debt',
+            unpaid_debts,
+            paid_debts,
+            NULL,
+            NULL,
+            NULL,
+            NULL,
+            NULL,
+            NULL,
+            NULL
 
         FROM debts
         """
