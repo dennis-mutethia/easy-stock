@@ -170,7 +170,7 @@ class Dashboard():
 
             WHERE shop_id = %s
               AND total != 'Nan'
-              AND DATE(created_at) <= DATE(%s)
+              AND created_at < (%s::date + INTERVAL '1 day')
         )
 
         -- Return all result sets tagged by type.
