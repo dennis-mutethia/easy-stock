@@ -7,8 +7,8 @@ DROP TABLE IF EXISTS packages;
 CREATE TABLE IF NOT EXISTS packages (
   id SERIAL PRIMARY KEY,
   name TEXT,
-  amount DOUBLE PRECISION,
-  pay DOUBLE PRECISION,
+  amount NUMERIC(14,2),
+  pay NUMERIC(14,2),
   description TEXT,
   offer TEXT,
   color TEXT,
