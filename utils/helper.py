@@ -1,4 +1,5 @@
 import hashlib
+from decimal import Decimal
 
 
 class Helper():
@@ -8,20 +9,33 @@ class Helper():
     def hash_password(password: str) -> str:
         return hashlib.sha256(password.encode('utf-8')).hexdigest()
 
+
     @staticmethod
     def format_number(number):
-        """Return int if float is whole, otherwise return as-is."""
-        if isinstance(number, float) and number.is_integer():
+        """Show up to 2 decimal places; remove unnecessary trailing zeros."""
+        if number is None:
+            return number
+
+        number = Decimal(str(number))
+
+        if number == number.to_integral_value():
             return int(number)
-        elif isinstance(number, float):
-            return f"{round(number, 2):g}"
-        return number
+
+        return f"{number:.2f}".rstrip('0').rstrip('.')
+
 
     @staticmethod
     def format_number_with_commas(value) -> str:
-        if isinstance(value, (int, float)):
-            return "{:,.0f}".format(value)
-        return value
+        """Format with thousands separators and up to 2 decimal places."""
+        if value is None:
+            return value
+
+        value = Decimal(str(value))
+
+        if value == value.to_integral_value():
+            return f"{value:,.0f}"
+
+        return f"{value:,.2f}".rstrip('0').rstrip('.')
 
     @staticmethod
     def get_provider(phone_number):
