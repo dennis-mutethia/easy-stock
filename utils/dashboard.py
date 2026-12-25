@@ -172,67 +172,67 @@ class Dashboard():
               AND total != 'Nan'
               AND created_at < (%s::date + INTERVAL '1 day')
         )
-
+        
         -- Return all result sets tagged by type.
         SELECT
-            'today' AS result_type,
-            total_sales,
-            total_cost,
-            total_purchases,
-            NULL AS label,
-            NULL AS report_date,
-            NULL AS expenses,
-            NULL,
-            NULL,
-            NULL
+            'today'::TEXT AS result_type,
+            total_sales::NUMERIC AS value1,
+            total_cost::NUMERIC AS value2,
+            total_purchases::NUMERIC AS value3,
+            NULL::TEXT AS label,
+            NULL::TEXT AS report_date,
+            NULL::NUMERIC AS expenses,
+            NULL::NUMERIC AS extra1,
+            NULL::NUMERIC AS extra2,
+            NULL::NUMERIC AS extra3
 
         FROM today_totals
 
         UNION ALL
 
         SELECT
-            'item',
-            sold,
-            NULL,
-            NULL,
-            item_name,
-            NULL,
-            NULL,
-            NULL,
-            NULL,
-            NULL
+            'item'::TEXT,
+            sold::NUMERIC,
+            NULL::NUMERIC,
+            NULL::NUMERIC,
+            item_name::TEXT,
+            NULL::TEXT,
+            NULL::NUMERIC,
+            NULL::NUMERIC,
+            NULL::NUMERIC,
+            NULL::NUMERIC
 
         FROM item_sales
 
         UNION ALL
 
         SELECT
-            'weekly',
-            purchases,
-            stocks,
-            sales,
-            NULL,
-            report_date::text,
-            expenses,
-            NULL,
-            NULL,
-            NULL
+            'weekly'::TEXT,
+            purchases::NUMERIC,
+            stocks::NUMERIC,
+            sales::NUMERIC,
+            NULL::TEXT,
+            report_date::TEXT,
+            expenses::NUMERIC,
+            NULL::NUMERIC,
+            NULL::NUMERIC,
+            NULL::NUMERIC
 
         FROM weekly
 
         UNION ALL
 
         SELECT
-            'debt',
-            unpaid_debts,
-            paid_debts,
-            NULL,
-            NULL,
-            NULL,
-            NULL,
-            NULL,
-            NULL,
-            NULL
+            'debt'::TEXT,
+            unpaid_debts::NUMERIC,
+            paid_debts::NUMERIC,
+            NULL::NUMERIC,
+            NULL::TEXT,
+            NULL::TEXT,
+            NULL::NUMERIC,
+            NULL::NUMERIC,
+            NULL::NUMERIC,
+            NULL::NUMERIC
 
         FROM debts
         """
