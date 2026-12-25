@@ -212,7 +212,7 @@ class Dashboard():
             stocks,
             sales,
             NULL,
-            report_date,
+            report_date::text,
             expenses,
             NULL,
             NULL,
