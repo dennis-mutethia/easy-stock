@@ -1,4 +1,3 @@
-
 import random
 import pytz
 import secrets
@@ -17,6 +16,12 @@ from daily_stock_loader import DailyStockLoader
 from utils.settings.my_shops import MyShops
 from utils.settings.system_users import SystemUsers
 from utils.waha import WAHA
+
+
+PLAY_STORE_URL = (
+    'https://play.google.com/store/apps/details?id=co.median.android.zejpmj'
+)
+WALKTHROUGH_URL = 'https://youtu.be/21iwK5S2hV0'
 
 
 class Login():
@@ -80,6 +85,30 @@ class Login():
             tab=tab,
             **extra
         )
+
+    def _send_welcome(self, name, phone, shop_name):
+        """Send a WhatsApp welcome. A failure never blocks registration."""
+        message = (
+            f"*Welcome to EasyStock, {name.strip()}!* 🎉\n\n"
+            f"*{shop_name.strip()}* is now set up.\n\n"
+            "With EasyStock you can:\n"
+            "✅ Do daily stock takes\n"
+            "✅ Track sales, purchases and expenses\n"
+            "✅ Follow up on bills\n"
+            "✅ See your profit and reports with AI Insights\n\n"
+            "📲 *Get the Android app:*\n"
+            f"{PLAY_STORE_URL}\n\n"
+            "▶️ *Watch how it works:*\n"
+            f"{WALKTHROUGH_URL}\n\n"
+            f"Log in with your phone number *{phone}* "
+            "and the password you created.\n\n"
+            "Need help? Call 0105 56 55 32 or email info@easystock.co.ke"
+        )
+
+        try:
+            WAHA().send_text(f"254{phone[-9:]}", message)
+        except Exception as e:
+            print(f"Welcome message error: {e}")
 
     def register_page(self):
         """Stand-alone registration page."""
@@ -208,6 +237,13 @@ class Login():
             shop_id=shop_id
         )
 
+        # Welcome the new user on WhatsApp
+        self._send_welcome(
+            form['user_name'],
+            user_phone,
+            form['shop_name']
+        )
+
         return self._redirect_with_jwt(user, 'dashboard')
 
     def reset_password(self):
@@ -236,7 +272,7 @@ class Login():
 
         message = (
             "*EasyStock Password Reset*\n\n"
-            
+
             "Log in to your EasyStock account using this password.\n\n"
             f"Phone: *{phone}*\n"
             f"Password: *{password}*\n\n"
