@@ -138,26 +138,37 @@ class CustomerBills():
             for row in data
         ]
 
-    def get_bills_to_pay(self, customer_id, paid):
+    def get_bills_to_pay(self, customer_id, paid, lock=False):
         self.db.ensure_connection()
 
         paid = Decimal(str(paid))
 
+        query = """
+            SELECT id, total - paid AS bal
+            FROM bills
+            WHERE total != 'Nan'
+              AND total > paid
+              AND customer_id = %s
+              AND shop_id = %s
+            ORDER BY id
+        """
+
+        if lock:
+            query += " FOR UPDATE"
+
         with self.db.conn.cursor() as cursor:
             cursor.execute(
-                """
-                SELECT id, total - paid AS bal
-                FROM bills
-                WHERE total > paid AND customer_id = %s
-                ORDER BY id
-                """,
-                (customer_id,)
+                query,
+                (customer_id, current_user.shop.id)
             )
             data = cursor.fetchall()
 
         bills = []
 
         for row in data:
+            if paid <= 0:
+                break
+
             balance = Decimal(str(row[1]))
             pay_amount = min(balance, paid)
 
@@ -168,9 +179,6 @@ class CustomerBills():
                 })
 
                 paid -= pay_amount
-
-            if paid <= 0:
-                break
 
         return bills
 
@@ -183,8 +191,8 @@ class CustomerBills():
                 SELECT COALESCE(SUM(total - paid), 0)
                 FROM bills
                 WHERE shop_id = %s
-                    AND total != 'Nan'
-                    AND DATE(created_at) <= %s
+                  AND total != 'Nan'
+                  AND DATE(created_at) <= %s
                 """,
                 (current_user.shop.id, report_date)
             )
@@ -199,8 +207,12 @@ class CustomerBills():
                 cursor.execute(
                     """
                     INSERT INTO bills(
-                        customer_id, total, paid,
-                        shop_id, created_at, created_by
+                        customer_id,
+                        total,
+                        paid,
+                        shop_id,
+                        created_at,
+                        created_by
                     )
                     VALUES(%s, %s, 0, %s, %s, %s)
                     RETURNING id
@@ -236,9 +248,19 @@ class CustomerBills():
                         updated_at = CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi',
                         updated_by = %s
                     WHERE id = %s
+                      AND shop_id = %s
                     """,
-                    (customer_id, bill_amount, current_user.id, id)
+                    (
+                        customer_id,
+                        bill_amount,
+                        current_user.id,
+                        id,
+                        current_user.shop.id
+                    )
                 )
+
+                if cursor.rowcount != 1:
+                    raise ValueError("Bill not found.")
 
             self.db.conn.commit()
 
@@ -246,7 +268,7 @@ class CustomerBills():
             self.db.conn.rollback()
             raise
 
-    def pay(self, id, paid):
+    def pay(self, id, paid, commit=True):
         self.db.ensure_connection()
 
         try:
@@ -260,11 +282,96 @@ class CustomerBills():
                         updated_at = CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi',
                         updated_by = %s
                     WHERE id = %s
+                      AND shop_id = %s
+                      AND total != 'Nan'
+                      AND total >= paid + %s
                     """,
-                    (paid, current_user.id, id)
+                    (
+                        paid,
+                        current_user.id,
+                        id,
+                        current_user.shop.id,
+                        paid
+                    )
                 )
 
+                if cursor.rowcount != 1:
+                    raise ValueError(
+                        f"Bill {id} not found or payment exceeds outstanding balance."
+                    )
+
+            if commit:
+                self.db.conn.commit()
+
+        except Exception:
+            self.db.conn.rollback()
+            raise
+
+    def allocate_customer_payment(
+        self,
+        customer_id,
+        amount_paid,
+        payment_mode_id,
+        date_paid
+    ):
+        self.db.ensure_connection()
+
+        amount_paid = Decimal(str(amount_paid))
+
+        if amount_paid <= 0:
+            raise ValueError(
+                "Payment amount must be greater than zero."
+            )
+
+        try:
+            # Lock outstanding bills until transaction completes.
+            bills = self.get_bills_to_pay(
+                customer_id,
+                amount_paid,
+                lock=True
+            )
+
+            if not bills:
+                raise ValueError(
+                    "No outstanding bills found."
+                )
+
+            # Calculate total outstanding balance.
+            total_balance = sum(
+                (bill['pay_amount'] for bill in bills),
+                Decimal('0')
+            )
+
+            if amount_paid > total_balance:
+                raise ValueError(
+                    f"Payment exceeds outstanding balance. "
+                    f"Unallocated amount: {amount_paid - total_balance}"
+                )
+
+            payments = Payments(self.db)
+
+            for bill in bills:
+
+                # Insert payment without committing.
+                payments.add(
+                    bill['id'],
+                    bill['pay_amount'],
+                    payment_mode_id,
+                    date_paid,
+                    commit=False
+                )
+
+                # Update bill without committing.
+                self.pay(
+                    bill['id'],
+                    bill['pay_amount'],
+                    commit=False
+                )
+
+            # Commit everything together.
             self.db.conn.commit()
+
+            return len(bills)
 
         except Exception:
             self.db.conn.rollback()
@@ -291,9 +398,17 @@ class CustomerBills():
                 bill_date = request.form['bill_date']
 
                 if bill_id == 0:
-                    self.add(customer_id, bill_amount, bill_date)
+                    self.add(
+                        customer_id,
+                        bill_amount,
+                        bill_date
+                    )
                 else:
-                    self.update(bill_id, customer_id, bill_amount)
+                    self.update(
+                        bill_id,
+                        customer_id,
+                        bill_amount
+                    )
 
             elif action == 'submit_payment':
                 bill_id = int(request.form['bill_id'])
@@ -302,41 +417,69 @@ class CustomerBills():
                     request.form['amount_paid']
                 )
 
-                payment_mode_id = int(request.form['payment_mode_id'])
+                payment_mode_id = int(
+                    request.form['payment_mode_id']
+                )
+
                 date_paid = request.form['date_paid']
 
                 payments = Payments(self.db)
 
-                if bill_id > 0:
-                    payments.add(
-                        bill_id,
-                        amount_paid,
-                        payment_mode_id,
-                        date_paid
-                    )
+                try:
+                    if bill_id > 0:
 
-                    self.pay(bill_id, amount_paid)
-
-                else:
-                    customer_id = int(
-                        request.args.get('customer_id', customer_id)
-                    )
-
-                    for bill in self.get_bills_to_pay(
-                        customer_id,
-                        amount_paid
-                    ):
+                        # Single bill payment.
+                        # Both operations share one transaction.
                         payments.add(
-                            bill['id'],
-                            bill['pay_amount'],
+                            bill_id,
+                            amount_paid,
+                            payment_mode_id,
+                            date_paid,
+                            commit=False
+                        )
+
+                        self.pay(
+                            bill_id,
+                            amount_paid,
+                            commit=False
+                        )
+
+                        self.db.conn.commit()
+
+                    else:
+
+                        # Allocate payment across customer bills.
+                        customer_id = int(
+                            request.args.get(
+                                'customer_id',
+                                customer_id
+                            )
+                        )
+
+                        self.allocate_customer_payment(
+                            customer_id,
+                            amount_paid,
                             payment_mode_id,
                             date_paid
                         )
 
-                        self.pay(
-                            bill['id'],
-                            bill['pay_amount']
-                        )
+                    flash(
+                        'Payment recorded successfully.',
+                        'success'
+                    )
+
+                except Exception as e:
+                    self.db.conn.rollback()
+
+                    print(
+                        f"Customer payment error: {e}"
+                    )
+
+                    flash(
+                        'Could not record payment. '
+                        'No changes were saved.',
+                        'error'
+                    )
 
             elif action == 'add_new_customer':
                 try:
@@ -345,13 +488,19 @@ class CustomerBills():
                         request.form['phone']
                     )
 
-                    flash('Customer added', 'success')
+                    flash(
+                        'Customer added',
+                        'success'
+                    )
 
                 except DuplicatePhoneError as e:
                     flash(str(e), 'error')
 
                 except Exception as e:
-                    print(f"Error adding customer: {e}")
+                    print(
+                        f"Error adding customer: {e}"
+                    )
+
                     flash(
                         'Could not add customer. Please try again.',
                         'error'
@@ -359,19 +508,34 @@ class CustomerBills():
 
         elif request.method == 'GET':
             try:
-                from_date = request.args.get('from_date', from_date)
-                to_date = request.args.get('to_date', to_date)
+                from_date = request.args.get(
+                    'from_date',
+                    from_date
+                )
+
+                to_date = request.args.get(
+                    'to_date',
+                    to_date
+                )
 
                 bill_status = int(
-                    request.args.get('bill_status', bill_status)
+                    request.args.get(
+                        'bill_status',
+                        bill_status
+                    )
                 )
 
                 customer_id = int(
-                    request.args.get('customer_id', customer_id)
+                    request.args.get(
+                        'customer_id',
+                        customer_id
+                    )
                 )
 
             except ValueError as e:
-                print(f"Error parsing query params: {e}")
+                print(
+                    f"Error parsing query params: {e}"
+                )
 
         customers = self.customers.fetch()
         payment_modes = self.db.fetch_payment_modes()
@@ -385,10 +549,25 @@ class CustomerBills():
             payment_modes
         )
 
-        grand_total = sum(b.total for b in bills)
-        grand_paid = sum(b.paid for b in bills)
-        cash_total = sum(b.cash for b in bills)
-        mpesa_total = sum(b.mpesa for b in bills)
+        grand_total = sum(
+            (b.total for b in bills),
+            Decimal('0')
+        )
+
+        grand_paid = sum(
+            (b.paid for b in bills),
+            Decimal('0')
+        )
+
+        cash_total = sum(
+            (b.cash for b in bills),
+            Decimal('0')
+        )
+
+        mpesa_total = sum(
+            (b.mpesa for b in bills),
+            Decimal('0')
+        )
 
         return render_template(
             'customers/bills.html',
