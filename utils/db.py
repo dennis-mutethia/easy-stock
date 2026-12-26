@@ -1,6 +1,9 @@
 
 import pytz, os, uuid, psycopg2, time
 from datetime import datetime, timedelta
+from threading import local
+
+from flask import g, has_app_context
 from dotenv import load_dotenv
 from flask_login import current_user
 
@@ -10,38 +13,138 @@ from utils.entities import Company, License, Package, PaymentMode, Shop
 load_dotenv()
 
 
-class Db():
+class Db:
     PING_EVERY = 20
+    CONNECT_TIMEOUT = 10
 
     def __init__(self):
         self.database_url = os.getenv('DATABASE_URL')
-        self.conn = None
-        self._last_ok = 0.0
+        self._local = local()
+        self._state_key = f"db_connection_{id(self)}"
+
+    def _connection_state(self, create=True):
+        """Get a connection state isolated to this Flask context or thread."""
+        if has_app_context():
+            states = getattr(g, "_easystock_db_connections", None)
+
+            if states is None:
+                if not create:
+                    return None
+                states = {}
+                g._easystock_db_connections = states
+
+            if create:
+                return states.setdefault(
+                    self._state_key,
+                    {"conn": None, "last_ok": 0.0}
+                )
+
+            return states.get(self._state_key)
+
+        # Background scripts: use thread-local connections.
+        states = getattr(self._local, "connections", None)
+
+        if states is None:
+            if not create:
+                return None
+            states = {}
+            self._local.connections = states
+
+        if create:
+            return states.setdefault(
+                self._state_key,
+                {"conn": None, "last_ok": 0.0}
+            )
+
+        return states.get(self._state_key)
+
+    @property
+    def conn(self):
+        """Backward-compatible connection accessor."""
         self.ensure_connection()
+        return self._connection_state()["conn"]
 
     def _connect(self):
-        self.conn = psycopg2.connect(self.database_url, connect_timeout=10)
-        self.conn.autocommit = True
-        self._last_ok = time.monotonic()
+        state = self._connection_state()
+        old_conn = state.get("conn")
+
+        if old_conn is not None:
+            try:
+                old_conn.close()
+            except Exception:
+                pass
+
+        if not self.database_url:
+            raise RuntimeError(
+                "DATABASE_URL environment variable is not configured"
+            )
+
+        conn = psycopg2.connect(
+            self.database_url,
+            connect_timeout=self.CONNECT_TIMEOUT
+        )
+
+        # Preserve existing behaviour in Step 1.
+        conn.autocommit = True
+
+        state["conn"] = conn
+        state["last_ok"] = time.monotonic()
+
+        return conn
 
     def ensure_connection(self):
-        if self.conn is None or self.conn.closed:
+        state = self._connection_state()
+        conn = state.get("conn")
+
+        if conn is None or conn.closed:
             self._connect()
             return
 
-        if time.monotonic() - self._last_ok < self.PING_EVERY:
+        if time.monotonic() - state["last_ok"] < self.PING_EVERY:
             return
 
         try:
-            with self.conn.cursor() as cur:
+            with conn.cursor() as cur:
                 cur.execute("SELECT 1")
-            self._last_ok = time.monotonic()
+
+            state["last_ok"] = time.monotonic()
+
         except psycopg2.Error:
             try:
-                self.conn.close()
+                conn.close()
             except Exception:
                 pass
+
+            state["conn"] = None
             self._connect()
+
+    def close_connection(self):
+        """Close the current context's or thread's connection."""
+        state = self._connection_state(create=False)
+
+        if not state:
+            return
+
+        conn = state.get("conn")
+
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+        state["conn"] = None
+        state["last_ok"] = 0.0
+
+        if has_app_context():
+            states = getattr(g, "_easystock_db_connections", {})
+            states.pop(self._state_key, None)
+        else:
+            states = getattr(self._local, "connections", {})
+            states.pop(self._state_key, None)
+
+    close = close_connection
+    
 
     def _execute_write(self, query, params):
         """Execute INSERT/UPDATE and return the first column of the first row."""
