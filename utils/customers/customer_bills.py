@@ -1,5 +1,8 @@
+
 import pytz
 from datetime import datetime, timedelta
+from decimal import Decimal
+
 from flask import render_template, request, flash
 from flask_login import current_user
 
@@ -20,7 +23,9 @@ class CustomerBills():
 
         self.db.ensure_connection()
 
-        end_date = (datetime.strptime(to_date, "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d")
+        end_date = (
+            datetime.strptime(to_date, "%Y-%m-%d") + timedelta(days=1)
+        ).strftime("%Y-%m-%d")
 
         query = """
             WITH filtered_bills AS (
@@ -135,6 +140,9 @@ class CustomerBills():
 
     def get_bills_to_pay(self, customer_id, paid):
         self.db.ensure_connection()
+
+        paid = Decimal(str(paid))
+
         with self.db.conn.cursor() as cursor:
             cursor.execute(
                 """
@@ -148,68 +156,102 @@ class CustomerBills():
             data = cursor.fetchall()
 
         bills = []
+
         for row in data:
-            pay_amount = min(row[1], paid)
+            balance = Decimal(str(row[1]))
+            pay_amount = min(balance, paid)
+
             if pay_amount > 0:
-                bills.append({'id': row[0], 'pay_amount': pay_amount})
-            paid -= pay_amount
+                bills.append({
+                    'id': row[0],
+                    'pay_amount': pay_amount
+                })
+
+                paid -= pay_amount
+
+            if paid <= 0:
+                break
 
         return bills
 
     def get_total_unpaid_bills(self, report_date):
         self.db.ensure_connection()
+
         with self.db.conn.cursor() as cursor:
             cursor.execute(
                 """
                 SELECT COALESCE(SUM(total - paid), 0)
                 FROM bills
-                WHERE shop_id = %s AND total != 'Nan' AND DATE(created_at) <= %s
+                WHERE shop_id = %s
+                    AND total != 'Nan'
+                    AND DATE(created_at) <= %s
                 """,
                 (current_user.shop.id, report_date)
             )
+
             return cursor.fetchone()[0]
 
     def add(self, customer_id, bill_amount, bill_date):
         self.db.ensure_connection()
+
         try:
             with self.db.conn.cursor() as cursor:
                 cursor.execute(
                     """
-                    INSERT INTO bills(customer_id, total, paid, shop_id, created_at, created_by)
+                    INSERT INTO bills(
+                        customer_id, total, paid,
+                        shop_id, created_at, created_by
+                    )
                     VALUES(%s, %s, 0, %s, %s, %s)
                     RETURNING id
                     """,
-                    (customer_id, bill_amount, current_user.shop.id, bill_date, current_user.id)
+                    (
+                        customer_id,
+                        bill_amount,
+                        current_user.shop.id,
+                        bill_date,
+                        current_user.id
+                    )
                 )
+
                 new_id = cursor.fetchone()[0]
+
             self.db.conn.commit()
             return new_id
+
         except Exception:
             self.db.conn.rollback()
             raise
 
     def update(self, id, customer_id, bill_amount):
         self.db.ensure_connection()
+
         try:
             with self.db.conn.cursor() as cursor:
                 cursor.execute(
                     """
                     UPDATE bills
-                    SET customer_id = %s, total = %s,
+                    SET customer_id = %s,
+                        total = %s,
                         updated_at = CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi',
                         updated_by = %s
                     WHERE id = %s
                     """,
                     (customer_id, bill_amount, current_user.id, id)
                 )
+
             self.db.conn.commit()
+
         except Exception:
             self.db.conn.rollback()
             raise
 
     def pay(self, id, paid):
         self.db.ensure_connection()
+
         try:
+            paid = Decimal(str(paid))
+
             with self.db.conn.cursor() as cursor:
                 cursor.execute(
                     """
@@ -221,7 +263,9 @@ class CustomerBills():
                     """,
                     (paid, current_user.id, id)
                 )
+
             self.db.conn.commit()
+
         except Exception:
             self.db.conn.rollback()
             raise
@@ -229,67 +273,121 @@ class CustomerBills():
     def __call__(self):
         nairobi = pytz.timezone("Africa/Nairobi")
         now = datetime.now(nairobi)
+
         current_date = now.strftime('%Y-%m-%d')
-        from_date    = (now - timedelta(days=365)).strftime('%Y-%m-%d')
-        to_date      = current_date
-        bill_status  = 2
-        customer_id  = 0
+        from_date = (now - timedelta(days=365)).strftime('%Y-%m-%d')
+        to_date = current_date
+
+        bill_status = 2
+        customer_id = 0
 
         if request.method == 'POST':
             action = request.form.get('action')
 
             if action == 'assign_customer_bill':
-                bill_id     = int(request.form['bill_id'])
+                bill_id = int(request.form['bill_id'])
                 bill_amount = int(request.form['bill_amount'])
                 customer_id = int(request.form['customer_id'])
-                bill_date   = request.form['bill_date']
+                bill_date = request.form['bill_date']
+
                 if bill_id == 0:
                     self.add(customer_id, bill_amount, bill_date)
                 else:
                     self.update(bill_id, customer_id, bill_amount)
 
             elif action == 'submit_payment':
-                bill_id         = int(request.form['bill_id'])
-                amount_paid     = float(request.form['amount_paid'])
+                bill_id = int(request.form['bill_id'])
+
+                amount_paid = Decimal(
+                    request.form['amount_paid']
+                )
+
                 payment_mode_id = int(request.form['payment_mode_id'])
-                date_paid       = request.form['date_paid']
-                payments        = Payments(self.db)
+                date_paid = request.form['date_paid']
+
+                payments = Payments(self.db)
 
                 if bill_id > 0:
-                    payments.add(bill_id, amount_paid, payment_mode_id, date_paid)
+                    payments.add(
+                        bill_id,
+                        amount_paid,
+                        payment_mode_id,
+                        date_paid
+                    )
+
                     self.pay(bill_id, amount_paid)
+
                 else:
-                    customer_id = int(request.args.get('customer_id', customer_id))
-                    for bill in self.get_bills_to_pay(customer_id, amount_paid):
-                        payments.add(bill['id'], bill['pay_amount'], payment_mode_id, date_paid)
-                        self.pay(bill['id'], bill['pay_amount'])
+                    customer_id = int(
+                        request.args.get('customer_id', customer_id)
+                    )
+
+                    for bill in self.get_bills_to_pay(
+                        customer_id,
+                        amount_paid
+                    ):
+                        payments.add(
+                            bill['id'],
+                            bill['pay_amount'],
+                            payment_mode_id,
+                            date_paid
+                        )
+
+                        self.pay(
+                            bill['id'],
+                            bill['pay_amount']
+                        )
 
             elif action == 'add_new_customer':
                 try:
-                    self.customers.add(request.form['name'], request.form['phone'])
+                    self.customers.add(
+                        request.form['name'],
+                        request.form['phone']
+                    )
+
                     flash('Customer added', 'success')
+
                 except DuplicatePhoneError as e:
                     flash(str(e), 'error')
+
                 except Exception as e:
                     print(f"Error adding customer: {e}")
-                    flash('Could not add customer. Please try again.', 'error')
+                    flash(
+                        'Could not add customer. Please try again.',
+                        'error'
+                    )
 
         elif request.method == 'GET':
             try:
-                from_date   = request.args.get('from_date', from_date)
-                to_date     = request.args.get('to_date', to_date)
-                bill_status = int(request.args.get('bill_status', bill_status))
-                customer_id = int(request.args.get('customer_id', customer_id))
+                from_date = request.args.get('from_date', from_date)
+                to_date = request.args.get('to_date', to_date)
+
+                bill_status = int(
+                    request.args.get('bill_status', bill_status)
+                )
+
+                customer_id = int(
+                    request.args.get('customer_id', customer_id)
+                )
+
             except ValueError as e:
                 print(f"Error parsing query params: {e}")
 
-        customers     = self.customers.fetch()
+        customers = self.customers.fetch()
         payment_modes = self.db.fetch_payment_modes()
-        bills         = self.fetch(from_date, to_date, bill_status, customer_id, customers, payment_modes)
+
+        bills = self.fetch(
+            from_date,
+            to_date,
+            bill_status,
+            customer_id,
+            customers,
+            payment_modes
+        )
 
         grand_total = sum(b.total for b in bills)
-        grand_paid  = sum(b.paid  for b in bills)
-        cash_total  = sum(b.cash  for b in bills)
+        grand_paid = sum(b.paid for b in bills)
+        cash_total = sum(b.cash for b in bills)
         mpesa_total = sum(b.mpesa for b in bills)
 
         return render_template(
