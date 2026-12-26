@@ -123,12 +123,12 @@ class CashBox():
                     product_id,
 
                     COALESCE(
-                        NULLIF(opening, 'NaN'::float8),
+                        NULLIF(opening, 'NaN'::numeric),
                         0
                     ) AS opening,
 
                     COALESCE(
-                        NULLIF(additions, 'NaN'::float8),
+                        NULLIF(additions, 'NaN'::numeric),
                         0
                     ) AS additions,
 
