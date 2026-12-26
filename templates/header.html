@@ -2,11 +2,16 @@
 <div class="page-wrapper">
     <div class="page-head">
         {% if current_user.license.validity < 4 and page_title != 'Our Packages' %}
-        <div class="license-banner text-center" role="alert" style="width: 100%">
-            <a style="width: 100%" class="text-danger" href="{{ url_for('ourPackages') }}">Your license will expire in {{ current_user.license.validity }} days! <br />
-Click here to RENEW NOW to avoid System Interruptions.
-            </a>
-        </div>
+      <a href="{{ url_for('ourPackages') }}"
+   class="license-banner text-center text-danger d-block"
+   style="width: 100%; text-decoration: none; cursor: pointer;"
+   role="alert">
+
+    Your license will expire in {{ current_user.license.validity }} days!
+    <br />
+    Click here to RENEW NOW to avoid System Interruptions.
+
+</a>
         {% endif %}
 
         <!-- Seasonal greeting: shows 24 Dec - 1 Jan, then hides itself -->
