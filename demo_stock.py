@@ -12,7 +12,7 @@ from utils.entities import Stock
 
 NAIROBI = pytz.timezone("Africa/Nairobi")
 DEMO_SHOP_IDS = list(range(-1, -13, -1))
-DEMO_USER_ID = 0  # marks rows as demo-generated (updated_by / created_by)
+DEMO_USER_ID = 1  # marks rows as demo-generated (updated_by / created_by)
 
 # Mon=0 ... Sun=6: bars sell far more Fri/Sat
 DAY_FACTOR = {0: 0.8, 1: 0.8, 2: 0.9, 3: 1.0, 4: 1.5, 5: 1.7, 6: 1.2}
