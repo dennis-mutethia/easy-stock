@@ -92,7 +92,21 @@ class DemoStock(DemoBase):
         self.db.ensure_connection()
         with self.db.conn.cursor() as cur:
             cur.execute(self.FETCH_QUERY, (shop_id, shop_id, run_date, run_date))
-            return [Stock(*row) for row in cur.fetchall()]
+            return [
+                Stock(
+                    row[0],
+                    row[1],
+                    row[2],
+                    row[3],
+                    float(row[4] or 0),
+                    float(row[5] or 0),
+                    float(row[6] or 0),
+                    float(row[7] or 0),
+                    float(row[8] or 0),
+                    float(row[9] or 0)
+                )
+                for row in rows
+            ]
 
     @staticmethod
     def popularity(shop_id, name):
