@@ -91,7 +91,13 @@ class DemoStock(DemoBase):
     def fetch(self, run_date, shop_id):
         self.db.ensure_connection()
         with self.db.conn.cursor() as cur:
-            cur.execute(self.FETCH_QUERY, (shop_id, shop_id, run_date, run_date))
+            cur.execute(
+                self.FETCH_QUERY, 
+                (shop_id, shop_id, run_date, run_date)
+            )
+
+            rows = cur.fetchall()
+
             return [
                 Stock(
                     row[0],
