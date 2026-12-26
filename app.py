@@ -80,8 +80,16 @@ def refresh_token_if_expiring_soon(response):
 
     return response
 
+
 db = Db()
 #db.migration()
+
+
+@app.teardown_appcontext
+def close_db_connection(exception=None):
+    """Close the database connection after each Flask request."""
+    db.close_connection()
+
          
 # Callback to reload the user object
 @login_manager.user_loader
