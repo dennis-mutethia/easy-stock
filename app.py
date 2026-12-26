@@ -84,7 +84,6 @@ def refresh_token_if_expiring_soon(response):
 db = Db()
 #db.migration()
 
-
 @app.teardown_appcontext
 def close_db_connection(exception=None):
     """Close the database connection after each Flask request."""
