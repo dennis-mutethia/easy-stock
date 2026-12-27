@@ -56,12 +56,10 @@
         </div>
 <div class="col-4">
             <select name="cashier_id" class="form-control input-sm" onchange="this.form.submit()">
-                <option value="">All Cashiers</option>
-                {% for c in cashiers if not c[2] %}
+                <option value="">All Cashiers</option>          
                 <option value="{{ c[0] }}" {{ 'selected' if selected_cashier == c[0] }}>
                     {{ c[1] }}
-                </option>
-                {% endfor %}
+                </option>              
             </select>
 </div>
              
@@ -144,7 +142,7 @@
                         <div class="col-9">
                             <select name="cashier_id" id="cashier_id" required="required" class="form-control input-sm">
                                 <option value="">Select Cashier @ Counter</option>
-                                {% for c in cashiers %}
+                                {% for c in cashiers if not c[2] %}
                                 <option value="{{ c[0] }}" {{ 'selected' if today and today.cashier_id == c[0] }}>{{ c[1] }}</option>
                                 {% endfor %}
                             </select>
