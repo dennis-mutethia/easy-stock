@@ -103,12 +103,17 @@ CREATE TABLE IF NOT EXISTS users (
   shop_id INT,
   user_level_id INT DEFAULT '0',
   password TEXT,
+  is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP,
   created_by INT,
   updated_at TIMESTAMP,
   updated_by INT,
   UNIQUE (phone)
 );
+
+CREATE INDEX IF NOT EXISTS idx_users_active_phone
+ON users(phone)
+WHERE is_deleted = FALSE;
 
 -- Table structure for table product_categories
 DROP TABLE IF EXISTS product_categories;
