@@ -56,5 +56,6 @@ class OurPackages():
             page_title='Our Packages',
             helper=Helper(),
             package=package,
-            packages=packages
+            packages=packages,
+            stk_push_available=True
         )
