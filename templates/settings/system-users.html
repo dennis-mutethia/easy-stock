@@ -4,6 +4,23 @@
 <!-- ============================================================== -->
 <!-- Container fluid  -->
 <!-- ============================================================== -->
+{% if error %}
+<div class="alert alert-danger alert-dismissible fade show" role="alert">
+    {{ error }}
+    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+        <span aria-hidden="true">&times;</span>
+    </button>
+</div>
+{% endif %}
+{% if message %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    {{ message }}
+    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+        <span aria-hidden="true">&times;</span>
+    </button>
+</div>
+{% endif %}
+
 <div class="container-fluid card">
         <table class="table-striped table-bordered table-condensed">
             <style>
@@ -21,7 +38,7 @@
 </th>
                     <th class="text-center" colspan="3">
                         <a href="#" class="btn btn-xs btn-primary btn-flat" style="width: 100%" data-toggle="modal"
-                            data-target="#newModal">Add New User</a>
+                            data-target="#newModal" onclick="addNewUser()">Add New User</a>
                     </th>
                 </tr>
             </thead>
@@ -110,8 +127,9 @@
                     <div class="form-group row">
                         <label class="col-4 text-end control-label col-form-label">Phone:</label>
                         <div class="col-8">
-                            <input required="required" type="number" name="phone" id="edit_phone" min="100000000"
-                                max="999999999" class="form-control input-sm" placeholder="Enter User Phone">
+                            <input required="required" type="tel" name="phone" id="edit_phone"
+                                pattern="(\+?254|0)?[17][0-9]{8}" title="e.g. 0712345678"
+                                class="form-control input-sm" placeholder="e.g. 0712345678">
                         </div>
                     </div>
                     <div class="form-group row">
@@ -170,7 +188,7 @@
                 </div>
                 <div style="color: black" class="modal-body">Select "Confirm Reset Password" below if you want to reset
                     <code class="text-xs" style="color: black;" id="reset_user_name_2"></code> Password to default -
-                    Same as Phone Number.
+                    Same as Phone Number. They will be notified on WhatsApp.
                     <p style="color: red">This action is not reversible!!</p>
                 </div>
                 <div class="modal-footer">
@@ -221,13 +239,15 @@
 
     function addNewUser() {
         $("#user_header").html('Add New');
+        $("#edit_id").val('');
         $("#edit_name").val('');
-        $("#edit_category_name").val(0);
+        $("#edit_phone").val('');
+        $("#edit_shop").prop('selectedIndex', 0);
+        $("#edit_user_level").prop('selectedIndex', 0);
         $("#action").val('add');
     }
 
     function editUser(id, name, phone, shop_name, user_level_name) {
-        console.log(id, name, phone, shop_name, user_level_name)
         $("#user_header").html('Edit');
         $("#edit_id").val(id);
         $("#edit_name").val(name);
@@ -243,14 +263,14 @@
 
     function deleteItem(id, name) {
         $('#delete_user_id').val(id);
-        $('#delete_user_name').html(name);
-        $('#delete_user_name_2').html(name);
+        $('#delete_user_name').text(name);
+        $('#delete_user_name_2').text(name);
     }
 
     function resetPassword(phone, name) {
         $('#reset_u_phone').val(phone);
-        $('#reset_user_name').html(name);
-        $('#reset_user_name_2').html(name);
+        $('#reset_user_name').text(name);
+        $('#reset_user_name_2').text(name);
     }
 </script>
 
