@@ -132,7 +132,7 @@
                     </div>
                     <div class="modal-body">
                         <ol>
-
+{% if not stk_push_avaulable %}
     <li>Go to your M-PESA, Airtel Money or Bank</li>
 
     <li>
@@ -161,7 +161,8 @@
     </li>
 </ol>
 
-<!--
+{% else %}
+
                             <li>Enter your MPESA Phone below.</li>
                             <li>Tap/Click Pay Button</li>
                             <li>You will receive STK Push prompt.</li>
@@ -185,8 +186,7 @@
                         <button type="submit" id="action" name="action" value="pay" class="btn btn-success" style="background-color: lime-green"
                             data-dismiss="modal" onclick="sendSTKPush()">Pay Ksh.<b id="pay_amount_"></b></button>
                     </div>
--->
-
+{% endif %}
 
                 </form>
             </div>
