@@ -40,6 +40,7 @@ DROP TABLE IF EXISTS companies;
 CREATE TABLE IF NOT EXISTS companies (
   id SERIAL PRIMARY KEY,
   name TEXT,
+  phone VARCHAR(20),
   license_id INT,
   created_at TIMESTAMP,
   created_by INT,
