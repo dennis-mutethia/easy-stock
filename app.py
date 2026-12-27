@@ -93,7 +93,8 @@ def close_db_connection(exception=None):
 # Callback to reload the user object
 @login_manager.user_loader
 def load_user(user_id):
-    return SystemUsers(db).get_by_id(user_id)
+    return SystemUsers(db).get_active_by_id(user_id)
+
 
 # Routes
 @app.route('/')
