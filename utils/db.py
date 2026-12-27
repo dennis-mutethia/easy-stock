@@ -389,14 +389,14 @@ class Db:
 
         return payment_id
 
-    def save_company(self, name, license_id):
+    def save_company(self, name, license_id, phone):
         return self._execute_write(
             """
-            INSERT INTO companies(name, license_id, created_at, created_by)
-            VALUES(%s, %s, CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi', 0)
+            INSERT INTO companies(name, license_id, phone, created_at, created_by)
+            VALUES(%s, %s, %s, CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Nairobi', 0)
             RETURNING id
             """,
-            (name.upper(), license_id)
+            (name.upper(), license_id, phone)
         )
 
     def _fetch_one(self, query, params=()):
