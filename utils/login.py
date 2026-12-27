@@ -177,7 +177,8 @@ class Login():
 
         company_id = self.db.save_company(
             form['company_name'],
-            license_id
+            license_id,
+            user_phone
         )
 
         shop_id = MyShops(self.db).add(
