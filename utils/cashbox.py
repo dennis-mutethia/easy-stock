@@ -52,10 +52,9 @@ class CashBox():
 
             cursor.execute(
                 """
-                SELECT id, name
+                SELECT id, name, is_deleted
                 FROM users
                 WHERE shop_id = %s
-                  AND is_deleted = FALSE
                 ORDER BY name
                 """,
                 (current_user.shop.id,)
