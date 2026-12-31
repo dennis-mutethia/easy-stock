@@ -101,7 +101,7 @@ def mpesa(db):
 
                 reference = str(reference_value).split("-")
 
-                if len(reference) != 3:
+                if len(reference) < 3:
                     logger.error("Invalid payment reference: %s", reference_value)
                     return jsonify({
                         'status': 'error',
