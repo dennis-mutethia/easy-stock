@@ -109,7 +109,7 @@ def mpesa(db):
                         'message': 'Invalid payment reference'
                     }), 400
 
-                company_id, license_id, package_id = reference
+                company_id, license_id, package_id = reference[:3]
 
                 # Atomically record payment, award commission and renew license.
                 # Duplicate receipts return None and cannot renew again.
