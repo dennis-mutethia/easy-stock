@@ -7,24 +7,31 @@
 <div class="container-fluid mb-2">
     <div class="card p-2">
         <label style="cursor: pointer; font-weight: 600; margin-bottom: 0;">
-            <input type="checkbox" id="showTrialAccounts">
+            <input type="checkbox" id="showTrialAccounts" checked>
             Show trial period accounts
         </label>
         <small class="text-muted">
-            By default, only paying clients are displayed.
+            Untick to hide trial accounts and show paying clients only.
         </small>
     </div>
 </div>
 
+
 <!-- COMPANIES TABLE -->
 <div class="container-fluid card table-responsive">
+
     <table class="table-striped table-bordered table-condensed">
+
         <thead>
             <tr>
-                <th class="text-center" style="font-size: x-small;">COMPANY NAME</th>
+                <th class="text-center" style="font-size: x-small;">
+                    COMPANY NAME
+                </th>
+
                 <th class="text-center" style="font-size: x-small;">
                     CREATED ON
                 </th>
+
                 <th class="text-center" colspan="3" style="font-size: x-small;">
                     ACTION
                 </th>
@@ -32,6 +39,7 @@
         </thead>
 
         <tbody>
+
             {% for company in companies %}
 
             <tr data-trial="{{ 'true' if company.package|upper == 'TRIAL PERIOD' else 'false' }}">
@@ -56,19 +64,25 @@
                             <i class="mdi mdi-eye"
                                style="color: orange;"
                                title="View Shops">shops</i>
+
                         </a>
                     </sup>
                 </td>
 
+
                 <td class="text-center">
+
                     {{ company.created_at }}<br />
 
                     <sub class="text- {{ company.color }}">
                         {{ company.package }} Package
                     </sub>
+
                 </td>
 
+
                 <td class="text-center">
+
                     <a href="#"
                        data-toggle="modal"
                        data-target="#renewModal"
@@ -85,10 +99,14 @@
                         <sub style="color: {{ 'red' if company.validity < 4 else 'blue' if company.validity < 8 else 'green' }}">
                             {{ company.validity }} days
                         </sub>
+
                     </a>
+
                 </td>
 
+
                 <td class="text-center">
+
                     <a href="#"
                        data-toggle="modal"
                        data-target="#editModal"
@@ -96,10 +114,14 @@
 
                         <i class="mdi mdi-border-color"
                            title="Edit {{ company.name }}"></i>
+
                     </a>
+
                 </td>
 
+
                 <td class="text-center">
+
                     {% if current_user.user_level.id == 0 and company.id != current_user.shop.company_id and company.id > 0 %}
 
                     <a href="#"
@@ -110,16 +132,21 @@
                         <i class="mdi mdi-delete"
                            style="color: red"
                            title="Delete Company"></i>
+
                     </a>
 
                     {% endif %}
+
                 </td>
 
             </tr>
 
             {% endfor %}
+
         </tbody>
+
     </table>
+
 </div>
 
 
@@ -128,6 +155,7 @@
      aria-labelledby="renewModalLabel" aria-hidden="true">
 
     <div class="modal-dialog" role="document">
+
         <div class="modal-content">
 
             <form method="POST">
@@ -135,6 +163,7 @@
                 <input type="hidden" id="license_id" name="id" />
 
                 <div class="modal-header text-center">
+
                     <h5 class="text-center">
                         Renew
                         <code class="text-xs"
@@ -143,40 +172,53 @@
                         License
                     </h5>
 
-                    <button type="button" class="close" data-dismiss="modal">
+                    <button type="button"
+                            class="close"
+                            data-dismiss="modal">
                         &times;
                     </button>
+
                 </div>
+
 
                 <div class="modal-body">
 
                     <div class="form-group row">
+
                         <label class="col-4 text-end control-label col-form-label">
                             Select Package:
                         </label>
 
                         <div class="col-8">
+
                             <select name="package_id"
                                     id="package_id"
                                     class="form-control input-xs"
                                     required>
 
                                 {% for package in packages %}
+
                                 <option value="{{ package.id }}">
                                     {{ package.name ~ ' @ ' ~ helper.format_number_with_commas(package.pay) }}
                                 </option>
+
                                 {% endfor %}
 
                             </select>
+
                         </div>
+
                     </div>
 
+
                     <div class="form-group row">
+
                         <label class="col-4 text-end control-label col-form-label">
                             M-PESA Code:
                         </label>
 
                         <div class="col-8">
+
                             <input type="text"
                                    name="payment_ref"
                                    class="form-control input-xs"
@@ -184,11 +226,16 @@
                                    placeholder="e.g. UCB1A2B3C4 (optional)"
                                    autocapitalize="characters"
                                    style="text-transform: uppercase;" />
+
                         </div>
+
                     </div>
 
+
                     <div class="form-group row">
+
                         <div class="col-12">
+
                             <label style="color: black; font-weight: normal;">
 
                                 <input type="checkbox"
@@ -199,12 +246,16 @@
                                 Payment received (credits the referral agent, if any). Untick for a free renewal.
 
                             </label>
+
                         </div>
+
                     </div>
 
                 </div>
 
+
                 <div class="modal-footer">
+
                     <button type="button"
                             class="btn btn-danger"
                             data-dismiss="modal">
@@ -218,12 +269,15 @@
                             class="btn btn-success">
                         Renew License
                     </button>
+
                 </div>
 
             </form>
 
         </div>
+
     </div>
+
 </div>
 
 
@@ -232,6 +286,7 @@
      aria-labelledby="editModalLabel" aria-hidden="true">
 
     <div class="modal-dialog" role="document">
+
         <div class="modal-content">
 
             <form method="POST">
@@ -243,10 +298,13 @@
                 <div class="modal-header">
 
                     <h5 class="modal-title" id="editModalLabel">
+
                         Edit
+
                         <code class="text-xs"
                               style="color: black;"
                               id="edit_company_name"></code>
+
                     </h5>
 
                     <button class="close"
@@ -255,33 +313,42 @@
                             aria-label="Close">
 
                         <span aria-hidden="true">×</span>
+
                     </button>
 
                 </div>
 
+
                 <div class="modal-body">
 
                     <div class="form-group row">
+
                         <label class="col-3 text-end control-label col-form-label">
                             Name:
                         </label>
 
                         <div class="col-9">
+
                             <input required="required"
                                    type="text"
                                    name="name"
                                    id="editable_company_name"
                                    class="form-control input-sm"
                                    placeholder="Enter New Company Name">
+
                         </div>
+
                     </div>
 
+
                     <div class="form-group row">
+
                         <label class="col-3 text-end control-label col-form-label">
                             Agent:
                         </label>
 
                         <div class="col-9">
+
                             <input type="text"
                                    name="referral_code"
                                    id="editable_referral_code"
@@ -290,10 +357,13 @@
                                    placeholder="Referral code (optional)"
                                    autocapitalize="characters"
                                    style="text-transform: uppercase;">
+
                         </div>
+
                     </div>
 
                 </div>
+
 
                 <div class="modal-footer">
 
@@ -316,7 +386,9 @@
             </form>
 
         </div>
+
     </div>
+
 </div>
 
 
@@ -325,6 +397,7 @@
      aria-labelledby="shopsModalLabel" aria-hidden="true">
 
     <div class="modal-dialog" role="document">
+
         <div class="modal-content">
 
             <div class="modal-header">
@@ -340,6 +413,7 @@
                         aria-label="Close">
 
                     <span aria-hidden="true">×</span>
+
                 </button>
 
             </div>
@@ -347,7 +421,9 @@
             <div class="card" id="shops_table"></div>
 
         </div>
+
     </div>
+
 </div>
 
 
@@ -356,6 +432,7 @@
      aria-labelledby="deleteModalLabel" aria-hidden="true">
 
     <div class="modal-dialog" role="document">
+
         <div class="modal-content">
 
             <form method="POST">
@@ -385,9 +462,11 @@
                             aria-label="Close">
 
                         <span aria-hidden="true">×</span>
+
                     </button>
 
                 </div>
+
 
                 <div style="color: black" class="modal-body">
 
@@ -404,6 +483,7 @@
                     </p>
 
                 </div>
+
 
                 <div class="modal-footer">
 
@@ -427,7 +507,9 @@
             </form>
 
         </div>
+
     </div>
+
 </div>
 
 
@@ -458,19 +540,23 @@
                 const isTrial = $(this).attr('data-trial') === 'true';
 
                 if (isTrial && !showTrials) {
+
                     $(this).hide();
+
                 } else {
+
                     $(this).show();
+
                 }
 
             });
 
         }
 
-        // Filter whenever checkbox changes
+        // Listen for checkbox changes
         $('#showTrialAccounts').on('change', filterCompanies);
 
-        // Default: Paying clients only
+        // Default: Show all companies
         filterCompanies();
 
     });
