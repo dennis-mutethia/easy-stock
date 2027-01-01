@@ -96,7 +96,7 @@
         <a class="col-6" href="#"
             onclick="popup('{{ pkg.id }}', {{ pkg.pay }}, '{{ helper.format_number_with_commas(pkg.pay) }}', '{{ pkg.name }}', '{{ pkg.description }}')"
             data-toggle="modal" data-target="#payModal">
-            <div class="alert alert-{{ pkg.color }}" role="alert">
+            <div class="alert alert-{{ 'success' if pkg.color == package.color else pkg.color }}" role="alert">
                 <h4 class="alert-heading">{{ pkg.name }}</h4>
                 <p>{{ pkg.description | safe }}</p>
                 <hr />
